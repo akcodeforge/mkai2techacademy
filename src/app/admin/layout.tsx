@@ -22,6 +22,8 @@ import {
   RotateCcw,
   ShieldAlert,
   FileText,
+  Menu,
+  X,
 } from 'lucide-react';
 import AdminChangePasswordModal from '@/components/admin/AdminChangePasswordModal';
 import AdminAccountSecurityModal from '@/components/admin/AdminAccountSecurityModal';
@@ -39,6 +41,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [loading, setLoading] = useState(true);
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [showAccountSecurity, setShowAccountSecurity] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileNavOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileNavOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileNavOpen]);
 
   const isPublicAdminAuthPage =
     pathname === '/admin/login' || pathname === '/admin/reset-password';
@@ -140,24 +156,47 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 flex text-slate-200">
+    <div className="min-h-screen bg-slate-950 flex text-slate-200 overflow-x-hidden">
+      {/* Mobile Backdrop */}
+      {mobileNavOpen ? (
+        <div
+          className="fixed inset-0 z-40 bg-black/60 md:hidden"
+          onClick={() => setMobileNavOpen(false)}
+          aria-hidden="true"
+        />
+      ) : null}
+
       {/* Sidebar */}
-      <aside className="w-64 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 min-h-screen">
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 min-h-screen transform transition-transform duration-200 md:static md:translate-x-0 ${
+          mobileNavOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
         {/* Header */}
-        <div className="p-5 border-b border-slate-800 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-black text-lg shadow-md">
-            M²
-          </div>
-          <div>
-            <span className="font-bold text-white text-base block leading-tight">
-              M KAI² TECH
-            </span>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
-                {isSuper ? 'Super Admin' : 'Batch Admin'}
+        <div className="p-5 border-b border-slate-800 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-black text-lg shadow-md">
+              M²
+            </div>
+            <div>
+              <span className="font-bold text-white text-base block leading-tight">
+                M KAI² TECH
               </span>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                  {isSuper ? 'Super Admin' : 'Batch Admin'}
+                </span>
+              </div>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(false)}
+            aria-label="Close navigation menu"
+            className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
         {/* Navigation */}
@@ -173,6 +212,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Link
                 key={item.name}
                 href={item.href}
+                onClick={() => setMobileNavOpen(false)}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                   isActive
                     ? 'bg-amber-500 text-slate-950 shadow-md font-bold'
@@ -213,12 +253,21 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Main Workspace Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-slate-900 border-b border-slate-800 px-6 flex items-center justify-between sticky top-0 z-30">
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Shield className="w-4 h-4 text-amber-400" />
-            <span className="font-semibold text-slate-200">Administrative Governance Desk</span>
-            <span>&bull;</span>
-            <span>Master PRD v1.0 Compliant</span>
+        <header className="min-h-16 py-2 bg-slate-900 border-b border-slate-800 px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30">
+          <div className="flex items-center gap-2 text-xs text-slate-400 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={mobileNavOpen}
+              className="md:hidden p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 shrink-0"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <Shield className="w-4 h-4 text-amber-400 shrink-0" />
+            <span className="font-semibold text-slate-200 truncate">Administrative Governance Desk</span>
+            <span className="hidden sm:inline">&bull;</span>
+            <span className="hidden sm:inline whitespace-nowrap">Master PRD v1.0 Compliant</span>
           </div>
 
           <div className="flex items-center gap-3">
