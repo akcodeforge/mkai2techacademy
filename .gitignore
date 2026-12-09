@@ -1,0 +1,19 @@
+node_modules
+/.next/
+/out/
+.env
+.env.local
+.env.production
+*.log
+*.tsbuildinfo
+dev.db
+dev.db-journal
+storage/private/
+
+
+# Local database backups and snapshots
+backups/
+*.db
+*.sqlite
+*.sqlite3
+*_snapshot.json

@@ -1,0 +1,749 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("POSTGRES_DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ==========================================
+// 1. IDENTITY, ROLES & SECURITY
+// ==========================================
+
+enum UserRole {
+  STUDENT
+  BATCH_ADMIN
+  SUPER_ADMIN
+}
+
+enum TwoFactorMethod {
+  AUTHENTICATOR_APP
+  EMAIL_OTP
+}
+
+model User {
+  id                String            @id @default(uuid())
+  email             String            @unique
+  name              String
+  avatarUrl         String?
+  role              UserRole          @default(STUDENT)
+  isActive          Boolean           @default(true)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  deletedAt         DateTime?
+
+  // 2FA for Admins
+  twoFactorEnabled  Boolean           @default(false)
+  twoFactorSecret   String?           // Encrypted base32 TOTP secret
+  twoFactorMethod   TwoFactorMethod?
+  recoveryCodes     String[]          // Hashed backup recovery codes
+
+  studentProfile    StudentProfile?
+  adminProfile      AdminProfile?
+  orders            Order[]
+  entitlements      Entitlement[]
+  reviews           Review[]
+  ticketsRaised     Ticket[]          @relation("StudentTickets")
+  ticketMessages    TicketMessage[]
+  notifications     Notification[]
+  preferences       Preference?
+  pushSubscriptions PushSubscription[]
+  policyAcceptances PolicyAcceptance[]
+  auditEvents       AuditEvent[]      @relation("AdminAudit")
+  sessionLeases     SessionLease[]
+  rewardLedgers     RewardLedger[]
+  certificates      Certificate[]
+
+  @@index([email, role])
+}
+
+model StudentProfile {
+  id                    String    @id @default(uuid())
+  userId                String    @unique
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mobile                String?   @unique
+  dob                   DateTime?
+  classOrQualification String?
+  city                  String?
+  state                 String?   // Mandatory for GST Place of Supply
+  pincode               String?
+  addressLine           String?
+  courseInterests       String[]
+  referralCode          String    @unique
+  referredById          String?
+  deletionRequestedAt   DateTime?
+  deletionReason        String?
+  isVerified            Boolean   @default(false)
+  updatedAt             DateTime  @updatedAt
+}
+
+model AdminProfile {
+  id                    String    @id @default(uuid())
+  userId                String    @unique
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  designation           String?
+  phone                 String?
+  batchAssignments      AdminBatchAssignment[]
+  subjectAssignments    SubjectTeacherAssignment[]
+  inactivityTimeoutMins Int       @default(30)
+}
+
+model AdminBatchAssignment {
+  id             String       @id @default(uuid())
+  adminProfileId String
+  adminProfile   AdminProfile @relation(fields: [adminProfileId], references: [id], onDelete: Cascade)
+  batchId        String
+  batch          Batch        @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  assignedAt     DateTime     @default(now())
+
+  @@unique([adminProfileId, batchId])
+}
+
+model SubjectTeacherAssignment {
+  id             String       @id @default(uuid())
+  adminProfileId String
+  adminProfile   AdminProfile @relation(fields: [adminProfileId], references: [id], onDelete: Cascade)
+  subjectId      String
+  subject        Subject      @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([adminProfileId, subjectId])
+}
+
+// ==========================================
+// 2. ACADEMIC & LMS CURRICULUM HIERARCHY
+// ==========================================
+
+enum ProductType {
+  COURSE
+  BATCH
+}
+
+enum ValidityType {
+  DAYS_30
+  MONTHS_3
+  MONTHS_6
+  YEAR_1
+  LIFETIME
+  CUSTOM_DAYS
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  order       Int       @default(0)
+  courses     Course[]
+  batches     Batch[]
+  createdAt   DateTime  @default(now())
+}
+
+model Course {
+  id               String         @id @default(uuid())
+  title            String
+  slug             String         @unique
+  description      String
+  bannerUrl        String?
+  categoryId       String
+  category         Category       @relation(fields: [categoryId], references: [id])
+  isFeatured       Boolean        @default(false)
+  isPublished      Boolean        @default(false)
+  basePrice        Decimal        @db.Decimal(10, 2)
+  discountedPrice  Decimal?       @db.Decimal(10, 2)
+  validityType     ValidityType   @default(YEAR_1)
+  customDays       Int?
+  learningOutcomes String[]
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  deletedAt        DateTime?
+
+  subjects         Subject[]
+  orders           Order[]
+  entitlements     Entitlement[]
+  reviews          Review[]
+  wishlists        Wishlist[]
+
+  @@index([categoryId, isPublished])
+}
+
+model Batch {
+  id               String         @id @default(uuid())
+  name             String
+  slug             String         @unique
+  description      String
+  targetExam       String?
+  categoryId       String
+  category         Category       @relation(fields: [categoryId], references: [id])
+  isPublished      Boolean        @default(false)
+  basePrice        Decimal        @db.Decimal(10, 2)
+  discountedPrice  Decimal?       @db.Decimal(10, 2)
+  validityType     ValidityType   @default(YEAR_1)
+  customDays       Int?
+  startDate        DateTime?
+  endDate          DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  deletedAt        DateTime?
+
+  subjects         Subject[]
+  adminAssignments AdminBatchAssignment[]
+  orders           Order[]
+  entitlements     Entitlement[]
+  announcements    BatchAnnouncement[]
+  reviews          Review[]
+  wishlists        Wishlist[]
+
+  @@index([categoryId, isPublished])
+}
+
+model Subject {
+  id                 String                     @id @default(uuid())
+  title              String
+  order              Int                        @default(0)
+  courseId           String?
+  course             Course?                    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  batchId            String?
+  batch              Batch?                     @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  teacherAssignments SubjectTeacherAssignment[]
+  chapters           Chapter[]
+
+  @@index([courseId, batchId])
+}
+
+model Chapter {
+  id        String   @id @default(uuid())
+  title     String
+  order     Int      @default(0)
+  subjectId String
+  subject   Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  topics    Topic[]
+
+  @@index([subjectId])
+}
+
+model Topic {
+  id        String    @id @default(uuid())
+  title     String
+  order     Int       @default(0)
+  chapterId String
+  chapter   Chapter   @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  lectures  Lecture[]
+
+  @@index([chapterId])
+}
+
+enum VideoProvider {
+  YOUTUBE
+  MUX
+  CLOUDINARY
+  ANT_MEDIA
+}
+
+model Lecture {
+  id              String            @id @default(uuid())
+  title           String
+  topicId         String
+  topic           Topic             @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  order           Int               @default(0)
+  videoProvider   VideoProvider     @default(YOUTUBE)
+  videoId         String
+  durationSec     Int               @default(0)
+  isDemo          Boolean           @default(false)
+  isFreeLearning  Boolean           @default(false)
+  isPublished     Boolean           @default(true)
+  materials       Material[]
+  progressRecords LectureProgress[]
+  createdAt       DateTime          @default(now())
+
+  @@index([topicId, isPublished])
+}
+
+model Material {
+  id         String   @id @default(uuid())
+  title      String
+  lectureId  String
+  lecture    Lecture  @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+  fileKey    String
+  fileSizeMb Decimal  @db.Decimal(5, 2)
+  createdAt  DateTime @default(now())
+
+  @@index([lectureId])
+}
+
+model LectureProgress {
+  id              String    @id @default(uuid())
+  userId          String
+  lectureId       String
+  lecture         Lecture   @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+  lastPositionSec Int       @default(0)
+  maxPositionSec  Int       @default(0)
+  isCompleted     Boolean   @default(false)
+  completedAt     DateTime?
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([userId, lectureId])
+}
+
+// ==========================================
+// 3. COMMERCE, GST & LEDGER
+// ==========================================
+
+enum OrderStatus {
+  PENDING
+  SUCCESSFUL
+  FAILED
+  REFUNDED
+}
+
+enum PaymentGateway {
+  CASHFREE
+  MANUAL_ADMIN
+}
+
+enum EnrolmentSource {
+  CASHFREE_ONLINE
+  MANUAL_ADMIN
+}
+
+model Order {
+  id                String         @id @default(uuid())
+  orderNumber       String         @unique
+  userId            String
+  user              User           @relation(fields: [userId], references: [id])
+  productType       ProductType
+  courseId          String?
+  course            Course?        @relation(fields: [courseId], references: [id])
+  batchId           String?
+  batch             Batch?         @relation(fields: [batchId], references: [id])
+
+  originalAmount    Decimal        @db.Decimal(10, 2)
+  couponCode        String?
+  couponDiscount    Decimal        @default(0.00) @db.Decimal(10, 2)
+  referralDiscount  Decimal        @default(0.00) @db.Decimal(10, 2)
+  taxableAmount     Decimal        @db.Decimal(10, 2)
+  cgstAmount        Decimal        @default(0.00) @db.Decimal(10, 2)
+  sgstAmount        Decimal        @default(0.00) @db.Decimal(10, 2)
+  igstAmount        Decimal        @default(0.00) @db.Decimal(10, 2)
+  finalAmount       Decimal        @db.Decimal(10, 2)
+
+  status            OrderStatus    @default(PENDING)
+  paymentGateway    PaymentGateway @default(CASHFREE)
+  cashfreeOrderId   String?        @unique
+  cashfreePaymentId String?
+  idempotencyKey    String         @unique
+
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  payments          Payment[]
+  invoice           Invoice?
+  refund            Refund?
+  entitlement       Entitlement?
+
+  @@index([userId, status])
+}
+
+model Payment {
+  id             String   @id @default(uuid())
+  orderId        String
+  order          Order    @relation(fields: [orderId], references: [id])
+  gatewayTxnId   String   @unique
+  method         String
+  amount         Decimal  @db.Decimal(10, 2)
+  status         String
+  rawWebhookData Json?
+  receivedAt     DateTime @default(now())
+
+  @@index([orderId])
+}
+
+model Entitlement {
+  id               String          @id @default(uuid())
+  userId           String
+  user             User            @relation(fields: [userId], references: [id])
+  orderId          String?         @unique
+  order            Order?          @relation(fields: [orderId], references: [id])
+  productType      ProductType
+  courseId         String?
+  course           Course?         @relation(fields: [courseId], references: [id])
+  batchId          String?
+  batch            Batch?          @relation(fields: [batchId], references: [id])
+  enrolmentSource  EnrolmentSource @default(CASHFREE_ONLINE)
+  paymentStatus    String          @default("PAID")
+  startsAt         DateTime        @default(now())
+  expiresAt        DateTime
+  isActive         Boolean         @default(true)
+  revokedAt        DateTime?
+  revocationReason String?
+  createdAt        DateTime        @default(now())
+
+  @@index([userId, isActive, expiresAt])
+}
+
+model Invoice {
+  id             String       @id @default(uuid())
+  invoiceNumber  String       @unique
+  orderId        String       @unique
+  order          Order        @relation(fields: [orderId], references: [id])
+  recipientName  String
+  recipientState String
+  recipientGstin String?
+  sacCode        String       @default("999293")
+  taxableValue   Decimal      @db.Decimal(10, 2)
+  cgstRate       Decimal      @default(0.00) @db.Decimal(4, 2)
+  cgstAmount     Decimal      @default(0.00) @db.Decimal(10, 2)
+  sgstRate       Decimal      @default(0.00) @db.Decimal(4, 2)
+  sgstAmount     Decimal      @default(0.00) @db.Decimal(10, 2)
+  igstRate       Decimal      @default(0.00) @db.Decimal(4, 2)
+  igstAmount     Decimal      @default(0.00) @db.Decimal(10, 2)
+  totalAmount    Decimal      @db.Decimal(10, 2)
+  pdfKey         String
+  issuedAt       DateTime     @default(now())
+  creditNotes    CreditNote[]
+
+  @@index([orderId])
+}
+
+enum RefundStatus {
+  REQUESTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  PROCESSING
+  REFUNDED
+}
+
+model Refund {
+  id                  String       @id @default(uuid())
+  orderId             String       @unique
+  order               Order        @relation(fields: [orderId], references: [id])
+  requestedBy         String
+  reason              String
+  status              RefundStatus @default(REQUESTED)
+  lecturesWatchedCount Int         @default(0)
+  totalLecturesCount  Int          @default(0)
+  watchPercentage     Decimal      @db.Decimal(5, 2)
+  adminReviewerId     String?
+  adminDecisionReason String?
+  cashfreeRefundId    String?
+  processedAt         DateTime?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+}
+
+model CreditNote {
+  id               String   @id @default(uuid())
+  creditNoteNumber String   @unique
+  invoiceId        String
+  invoice          Invoice  @relation(fields: [invoiceId], references: [id])
+  refundAmount     Decimal  @db.Decimal(10, 2)
+  taxAdjustment    Decimal  @db.Decimal(10, 2)
+  pdfKey           String
+  issuedAt         DateTime @default(now())
+}
+
+// ==========================================
+// 4. COUPONS, REFERRALS & REWARD LEDGER
+// ==========================================
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED_AMOUNT
+}
+
+model Coupon {
+  id                 String             @id @default(uuid())
+  code               String             @unique
+  discountType       DiscountType
+  discountValue      Decimal            @db.Decimal(10, 2)
+  minPurchase        Decimal            @default(0.00) @db.Decimal(10, 2)
+  maxTotalUses       Int?
+  usedCount          Int                @default(0)
+  validFrom          DateTime
+  validUntil         DateTime
+  isActive           Boolean            @default(true)
+  applicableCourseId String?
+  applicableBatchId  String?
+  redemptions        CouponRedemption[]
+
+  @@index([code, isActive])
+}
+
+model CouponRedemption {
+  id        String   @id @default(uuid())
+  couponId  String
+  coupon    Coupon   @relation(fields: [couponId], references: [id])
+  userId    String
+  orderId   String   @unique
+  appliedAt DateTime @default(now())
+
+  @@unique([couponId, userId])
+}
+
+enum RewardType {
+  REFERRAL_SIGNUP_BONUS
+  REFERRAL_PURCHASE_REWARD
+  REFERRAL_REDEMPTION
+  REFERRAL_CLAWBACK
+}
+
+model RewardLedger {
+  id          String     @id @default(uuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id])
+  rewardType  RewardType
+  amount      Decimal    @db.Decimal(10, 2)
+  referenceId String?
+  notes       String?
+  createdAt   DateTime   @default(now())
+
+  @@index([userId])
+}
+
+// ==========================================
+// 5. SESSION LEASES & AUDIT EVENTS
+// ==========================================
+
+model SessionLease {
+  id                String   @id @default(uuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceFingerprint String
+  ipAddress         String?
+  userAgent         String?
+  lastHeartbeat     DateTime @default(now())
+  expiresAt         DateTime
+  isActive          Boolean  @default(true)
+
+  @@index([userId, isActive, expiresAt])
+}
+
+model AuditEvent {
+  id         String   @id @default(uuid())
+  adminId    String
+  admin      User     @relation("AdminAudit", fields: [adminId], references: [id])
+  action     String
+  entityType String
+  entityId   String
+  oldValues  Json?
+  newValues  Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([adminId, entityType, createdAt])
+}
+
+model RecycleBinItem {
+  id         String   @id @default(uuid())
+  entityType String
+  entityId   String
+  snapshot   Json
+  deletedBy  String
+  deletedAt  DateTime @default(now())
+  expiresAt  DateTime
+}
+
+// ==========================================
+// 6. CONTENT CMS, SUPPORT & NOTIFICATIONS
+// ==========================================
+
+model Faculty {
+  id              String   @id @default(uuid())
+  name            String
+  qualifications  String
+  experienceYears Int
+  expertiseTags   String[]
+  photoUrl        String?
+  order           Int      @default(0)
+  isActive        Boolean  @default(true)
+}
+
+model Testimonial {
+  id            String   @id @default(uuid())
+  studentName   String
+  courseOrBatch String
+  feedback      String
+  rating        Int?
+  photoUrl      String?
+  order         Int      @default(0)
+  isActive      Boolean  @default(true)
+}
+
+model FAQ {
+  id       String  @id @default(uuid())
+  category String
+  question String
+  answer   String
+  order    Int     @default(0)
+  batchId  String?
+}
+
+model BatchAnnouncement {
+  id        String   @id @default(uuid())
+  batchId   String
+  batch     Batch    @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  title     String
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([batchId])
+}
+
+enum AnnouncementPlacement {
+  SITEWIDE
+  HOMEPAGE
+  SELECTED_PAGES
+}
+
+model AnnouncementPopup {
+  id             String                @id @default(uuid())
+  title          String
+  content        String
+  imageUrl       String?
+  ctaText        String?
+  ctaLink        String?
+  placement      AnnouncementPlacement @default(SITEWIDE)
+  targetAudience String                @default("ALL")
+  startDate      DateTime
+  endDate        DateTime
+  isActive       Boolean               @default(true)
+}
+
+enum TicketCategory {
+  PAYMENT
+  COURSE
+  VIDEO
+  ACCOUNT
+  OTHER
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+model Ticket {
+  id           String          @id @default(uuid())
+  ticketNumber String          @unique
+  studentId    String
+  student      User            @relation("StudentTickets", fields: [studentId], references: [id])
+  category     TicketCategory
+  subject      String
+  status       TicketStatus    @default(OPEN)
+  batchId      String?
+  lectureId    String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  messages     TicketMessage[]
+
+  @@index([studentId, status])
+  @@index([batchId])
+}
+
+model TicketMessage {
+  id            String   @id @default(uuid())
+  ticketId      String
+  ticket        Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  senderId      String
+  sender        User     @relation(fields: [senderId], references: [id])
+  message       String
+  attachmentUrl String?
+  createdAt     DateTime @default(now())
+
+  @@index([ticketId])
+}
+
+model Review {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  courseId    String?
+  course      Course?  @relation(fields: [courseId], references: [id])
+  batchId     String?
+  batch       Batch?   @relation(fields: [batchId], references: [id])
+  rating      Int
+  reviewText  String
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, courseId])
+  @@unique([userId, batchId])
+}
+
+model Wishlist {
+  id        String   @id @default(uuid())
+  userId    String
+  courseId  String?
+  course    Course?  @relation(fields: [courseId], references: [id])
+  batchId   String?
+  batch     Batch?   @relation(fields: [batchId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([userId, courseId])
+  @@unique([userId, batchId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead])
+}
+
+model Preference {
+  id                  String  @id @default(uuid())
+  userId              String  @unique
+  user                User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notifyPurchases     Boolean @default(true)
+  notifyAccessExpiry  Boolean @default(true)
+  notifyAnnouncements Boolean @default(true)
+  notifyOffers        Boolean @default(false)
+  notifyBatchUpdates  Boolean @default(true)
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PolicyAcceptance {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  policyVersion String
+  acceptedAt    DateTime @default(now())
+  ipAddress     String?
+
+  @@index([userId])
+}
+
+model Certificate {
+  id                 String   @id @default(uuid())
+  certificateNumber  String   @unique
+  userId             String
+  user               User     @relation(fields: [userId], references: [id])
+  courseOrBatchTitle String
+  completionDate     DateTime
+  pdfKey             String
+  issuedAt           DateTime @default(now())
+
+  @@index([userId])
+}
