@@ -275,6 +275,7 @@ model Lecture {
   materials       Material[]
   progressRecords LectureProgress[]
   createdAt       DateTime          @default(now())
+  deletedAt       DateTime?
 
   @@index([topicId, isPublished])
 }
@@ -808,4 +809,27 @@ model ManualUpiProofFile {
   sizeBytes    Int
   data         Bytes
   createdAt    DateTime            @default(now())
+}
+
+model PlatformSetting {
+  id              String   @id @default("default")
+  academyName     String   @default("M KAI² TECH ACADEMY")
+  logoUrl         String?
+  admissionsEmail String   @default("")
+  supportEmail    String   @default("")
+  phoneWhatsApp   String   @default("")
+  campusAddress   Json?
+  officeHours     String   @default("")
+  socialLinks     Json?
+  featureFlags    Json?
+  updatedAt       DateTime @updatedAt
+}
+
+model SiteContentSection {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  title       String
+  content     Json
+  isPublished Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
 }

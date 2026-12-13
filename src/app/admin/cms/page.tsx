@@ -14,16 +14,18 @@ import {
   AlertTriangle,
   Star,
 } from 'lucide-react';
+import CmsWebsiteSectionsTab from '@/components/admin/CmsWebsiteSectionsTab';
 
 export const dynamic = 'force-dynamic';
 
-type CmsTab = 'faqs' | 'testimonials' | 'faculty' | 'popups';
+type CmsTab = 'faqs' | 'testimonials' | 'faculty' | 'popups' | 'sections';
 
 const ENDPOINTS: Record<CmsTab, string> = {
   faqs: '/api/admin/super/cms/faqs',
   testimonials: '/api/admin/super/cms/testimonials',
   faculty: '/api/admin/super/cms/faculty',
   popups: '/api/admin/super/cms/popups',
+  sections: '/api/admin/super/cms/sections',
 };
 
 function isSafeUrl(raw: string): boolean {
@@ -57,6 +59,7 @@ export default function SuperAdminCmsPage() {
   const [deleting, setDeleting] = useState(false);
 
   const fetchItems = async (tab: CmsTab = activeTab) => {
+    if (activeTab === 'sections') return;
     setLoading(true);
     setError(null);
     try {
@@ -270,7 +273,7 @@ export default function SuperAdminCmsPage() {
 
         {/* Tabs */}
         <div className="flex flex-wrap gap-2">
-          {(['faqs', 'testimonials', 'faculty', 'popups'] as CmsTab[]).map((tab) => (
+          {(['faqs', 'testimonials', 'faculty', 'popups', 'sections'] as CmsTab[]).map((tab) => (
             <button
               key={tab}
               type="button"

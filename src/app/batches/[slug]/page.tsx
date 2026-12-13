@@ -77,7 +77,7 @@ export default async function BatchDetailPage({ params }: BatchDetailProps) {
                 select: {
                   id: true,
                   lectures: {
-                    where: { isPublished: true },
+                    where: { isPublished: true, deletedAt: null },
                     orderBy: { order: 'asc' },
                     select: {
                       id: true,

@@ -14,12 +14,20 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { ACADEMY_CONFIG } from '@/lib/config/academyConfig';
+import { getPublishedSiteSection } from '@/lib/cms/siteContent';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ContactUsPage() {
   const user = await getSessionUser();
   const { campusAddress, emails, phoneWhatsApp, officeHours, mapLocation } = ACADEMY_CONFIG;
+  const contactCms = await getPublishedSiteSection('contact_page', {
+    heading: 'Connect With Our Academic Desk',
+    description: '',
+    email: emails.support,
+    phone: phoneWhatsApp,
+    officeHours,
+  });
 
   return (
     <div className="min-h-screen flex flex-col bg-cream-50 selection:bg-gold-500 selection:text-navy-900 text-left">
@@ -32,7 +40,7 @@ export default async function ContactUsPage() {
             Institutional Registry & Desk
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-navy-900 tracking-tight">
-            Connect With Our Academic Desk
+            {contactCms.heading}
           </h1>
           <p className="text-base text-gray-600 leading-relaxed">
             Official academy contact channels for student admissions, course counseling, and administrative queries in Lucknow, Uttar Pradesh.

@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
                     topics: {
                       include: {
                         lectures: {
-                          where: { isPublished: true },
+                          where: { isPublished: true, deletedAt: null },
                           select: { id: true, title: true, durationSec: true },
                         },
                       },
@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
                     topics: {
                       include: {
                         lectures: {
-                          where: { isPublished: true },
+                          where: { isPublished: true, deletedAt: null },
                           select: { id: true, title: true, durationSec: true },
                         },
                       },

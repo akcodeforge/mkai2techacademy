@@ -119,7 +119,7 @@ export async function POST(req: NextRequest) {
       const course = await prisma.course.findUnique({
         where: { id: productId },
       });
-      if (!course || !course.isPublished) {
+      if (!course || !course.isPublished || course.deletedAt !== null) {
         return NextResponse.json({ error: 'Selected course is not available for purchase.' }, { status: 404 });
       }
       productTitle = course.title;
@@ -335,30 +335,43 @@ export async function POST(req: NextRequest) {
         const idempotencyKey =
           scopedIdempotencyKey || `IDEM_${orderNumber}_${crypto.randomBytes(8).toString('hex')}`;
         try {
-          order = await prisma.order.create({
-            data: {
-              orderNumber,
-              userId: auth.user.id,
-              productType,
-              courseId,
-              batchId,
-              originalAmount: pricing.originalAmount,
-              couponCode: validatedCouponCode,
-              couponDiscount: pricing.couponDiscount,
-              referralDiscount: pricing.referralDiscount,
-              taxableAmount: pricing.taxableAmount,
-              cgstAmount: pricing.cgstAmount,
-              sgstAmount: pricing.sgstAmount,
-              igstAmount: pricing.igstAmount,
-              finalAmount: pricing.finalAmount,
-              status: 'PENDING',
-              paymentGateway: 'CASHFREE',
-              cashfreeOrderId: null,
-              idempotencyKey,
-            },
+          order = await prisma.$transaction(async (tx) => {
+            if (productType === 'COURSE' && courseId) {
+              const lockedCourse = await tx.$queryRaw<Array<{ id: string }>>`
+                SELECT id FROM "Course" WHERE id = ${courseId} AND "deletedAt" IS NULL AND "isPublished" = true FOR SHARE
+              `;
+              if (lockedCourse.length === 0) {
+                throw new Error('COURSE_UNAVAILABLE');
+              }
+            }
+            return tx.order.create({
+              data: {
+                orderNumber,
+                userId: auth.user.id,
+                productType,
+                courseId,
+                batchId,
+                originalAmount: pricing.originalAmount,
+                couponCode: validatedCouponCode,
+                couponDiscount: pricing.couponDiscount,
+                referralDiscount: pricing.referralDiscount,
+                taxableAmount: pricing.taxableAmount,
+                cgstAmount: pricing.cgstAmount,
+                sgstAmount: pricing.sgstAmount,
+                igstAmount: pricing.igstAmount,
+                finalAmount: pricing.finalAmount,
+                status: 'PENDING',
+                paymentGateway: 'CASHFREE',
+                cashfreeOrderId: null,
+                idempotencyKey,
+              },
+            });
           });
           break;
         } catch (createErr: any) {
+          if (createErr?.message === 'COURSE_UNAVAILABLE') {
+            return NextResponse.json({ error: 'Selected course is not available for purchase.' }, { status: 404 });
+          }
           const target = Array.isArray(createErr?.meta?.target)
             ? createErr.meta.target.join(',')
             : String(createErr?.meta?.target || '');
@@ -537,29 +550,42 @@ export async function POST(req: NextRequest) {
       const idempotencyKey =
         scopedIdempotencyKey || `IDEM_${orderNumber}_${crypto.randomBytes(8).toString('hex')}`;
       try {
-        order = await prisma.order.create({
-          data: {
-            orderNumber,
-            userId: auth.user.id,
-            productType,
-            courseId,
-            batchId,
-            originalAmount: pricing.originalAmount,
-            couponCode: validatedCouponCode,
-            couponDiscount: pricing.couponDiscount,
-            referralDiscount: pricing.referralDiscount,
-            taxableAmount: pricing.taxableAmount,
-            cgstAmount: pricing.cgstAmount,
-            sgstAmount: pricing.sgstAmount,
-            igstAmount: pricing.igstAmount,
-            finalAmount: pricing.finalAmount,
-            status: 'PENDING',
-            paymentGateway: 'MANUAL_UPI',
-            idempotencyKey,
-          },
+        order = await prisma.$transaction(async (tx) => {
+          if (productType === 'COURSE' && courseId) {
+            const lockedCourse = await tx.$queryRaw<Array<{ id: string }>>`
+              SELECT id FROM "Course" WHERE id = ${courseId} AND "deletedAt" IS NULL AND "isPublished" = true FOR SHARE
+            `;
+            if (lockedCourse.length === 0) {
+              throw new Error('COURSE_UNAVAILABLE');
+            }
+          }
+          return tx.order.create({
+            data: {
+              orderNumber,
+              userId: auth.user.id,
+              productType,
+              courseId,
+              batchId,
+              originalAmount: pricing.originalAmount,
+              couponCode: validatedCouponCode,
+              couponDiscount: pricing.couponDiscount,
+              referralDiscount: pricing.referralDiscount,
+              taxableAmount: pricing.taxableAmount,
+              cgstAmount: pricing.cgstAmount,
+              sgstAmount: pricing.sgstAmount,
+              igstAmount: pricing.igstAmount,
+              finalAmount: pricing.finalAmount,
+              status: 'PENDING',
+              paymentGateway: 'MANUAL_UPI',
+              idempotencyKey,
+            },
+          });
         });
         break;
       } catch (createErr: any) {
+        if (createErr?.message === 'COURSE_UNAVAILABLE') {
+          return NextResponse.json({ error: 'Selected course is not available for purchase.' }, { status: 404 });
+        }
         const target = Array.isArray(createErr?.meta?.target)
           ? createErr.meta.target.join(',')
           : String(createErr?.meta?.target || '');

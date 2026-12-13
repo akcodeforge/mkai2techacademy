@@ -1,5 +1,6 @@
 import React from 'react';
 import { getSessionUser } from '@/lib/auth/session';
+import { getPublishedSiteSection } from '@/lib/cms/siteContent';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import FloatingWhatsApp from '@/components/layout/FloatingWhatsApp';
@@ -9,6 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function TermsOfServicePage() {
   const user = await getSessionUser();
+  const cms = await getPublishedSiteSection('policy_terms', { heading: 'Terms of Service', body: '' });
   return (
     <div className="min-h-screen flex flex-col bg-cream-50 selection:bg-gold-500 selection:text-navy-900 text-left">
       <Navbar user={user} />
@@ -19,7 +21,7 @@ export default async function TermsOfServicePage() {
             Legal & Compliance
           </span>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-navy-900 tracking-tight">
-            Terms of Service
+            {cms.heading}
           </h1>
           <p className="text-xs text-gray-500">
             Effective Date: November 8, 2026 | Version: 1.0 (Master Compliance)

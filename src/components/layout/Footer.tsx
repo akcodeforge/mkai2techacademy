@@ -1,9 +1,14 @@
 import React from 'react';
 import Link from 'next/link';
 import { MapPin, Phone, Mail, Clock } from 'lucide-react';
+import { getPublishedSiteSection } from '@/lib/cms/siteContent';
 
-export default function Footer() {
+export default async function Footer() {
   const currentYear = new Date().getFullYear();
+  const footerCms = await getPublishedSiteSection('footer', {
+    description: '“Give Us Chance To Improve Your Life”',
+    copyright: `© ${currentYear} M KAI² TECH ACADEMY. All rights reserved.`,
+  });
 
   return (
     <footer className="bg-navy-900 text-cream-50 border-t border-navy-800">
@@ -20,7 +25,7 @@ export default function Footer() {
               </span>
             </div>
             <p className="text-sm text-gold-300 font-medium italic">
-              “Give Us Chance To Improve Your Life”
+              {footerCms.description}
             </p>
             <p className="text-xs text-gray-400">
               Coaching institute in Lucknow, Uttar Pradesh. Web Development, Graphic Designing, JEE & NEET Preparation.

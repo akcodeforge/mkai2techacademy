@@ -19,8 +19,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const lecture = await prisma.lecture.findUnique({
-      where: { id: lectureId },
+    const lecture = await prisma.lecture.findFirst({
+      where: { id: lectureId, deletedAt: null },
       select: {
         id: true,
         durationSec: true,

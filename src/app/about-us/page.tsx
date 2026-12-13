@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { getSessionUser } from '@/lib/auth/session';
+import { getPublishedSiteSection } from '@/lib/cms/siteContent';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import FloatingWhatsApp from '@/components/layout/FloatingWhatsApp';
@@ -20,6 +21,10 @@ export const dynamic = 'force-dynamic';
 
 export default async function AboutUsPage() {
   const user = await getSessionUser();
+  const about = await getPublishedSiteSection('about_page', {
+    heading: 'Established 2024 • Lucknow, UP',
+    intro: '',
+  });
   return (
     <div className="min-h-screen flex flex-col bg-cream-50 selection:bg-gold-500 selection:text-navy-900 text-left">
       <Navbar user={user} />
@@ -31,7 +36,7 @@ export default async function AboutUsPage() {
             <div className="max-w-3xl space-y-6">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-xs font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-full bg-gold-400 text-navy-900">
-                  Established 2024 • Lucknow, UP
+                  {about.heading}
                 </span>
                 <span className="text-xs font-semibold text-gray-300 italic">
                   “Give Us Chance To Improve Your Life”

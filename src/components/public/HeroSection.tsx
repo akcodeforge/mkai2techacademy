@@ -1,8 +1,16 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Sparkles, CheckCircle2 } from 'lucide-react';
+import { getPublishedSiteSection } from '@/lib/cms/siteContent';
 
-export default function HeroSection() {
+export default async function HeroSection() {
+  const hero = await getPublishedSiteSection('home_hero', {
+    heading: 'Empowering Next-Gen',
+    subtitle: 'Lucknow, Uttar Pradesh • Estd. 2024',
+    description: '',
+    ctaLabel: '',
+    ctaHref: '/courses',
+  });
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-cream-50 via-cream-100 to-cream-200/60 pt-12 pb-20 md:pt-20 md:pb-32 border-b border-navy-100/60">
       {/* Background Decorative Blur */}
@@ -16,12 +24,12 @@ export default function HeroSection() {
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-navy-50 border border-navy-200/80 shadow-xs">
               <span className="w-2 h-2 rounded-full bg-gold-500 animate-pulse" />
               <span className="text-xs font-bold uppercase tracking-wider text-navy-800">
-                Lucknow, Uttar Pradesh • Estd. 2024
+                {hero.subtitle}
               </span>
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-navy-900 tracking-tight leading-[1.12]">
-              Empowering Next-Gen <br className="hidden sm:inline" />
+              {hero.heading} <br className="hidden sm:inline" />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-navy-900 via-burgundy-800 to-burgundy-700">
                 Tech & Academic Leaders
               </span>

@@ -24,6 +24,7 @@ import {
   FileText,
   Menu,
   X,
+  BookOpen,
 } from 'lucide-react';
 import AdminChangePasswordModal from '@/components/admin/AdminChangePasswordModal';
 import AdminAccountSecurityModal from '@/components/admin/AdminAccountSecurityModal';
@@ -131,6 +132,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const navItems = [
     { name: 'Dashboard', href: '/admin', icon: LayoutDashboard, superOnly: true },
+    { name: 'Courses', href: '/admin/courses', icon: BookOpen, superOnly: true },
+    { name: 'Batches', href: '/admin/batches', icon: Layers, superOnly: true },
+    { name: 'Students', href: '/admin/students', icon: Users, superOnly: true },
+    { name: 'My Assigned Batches', href: '/admin/my-batches', icon: Layers, superOnly: false, batchOnly: true },
     { name: 'Analytics & Live Activity', href: '/admin/analytics', icon: BarChart3, superOnly: false },
     { name: 'UPI Payments & QR', href: '/admin/upi-payments', icon: QrCode, superOnly: true },
     { name: 'Support & Doubts Desk', href: '/admin/tickets', icon: HelpCircle, superOnly: false },
@@ -168,9 +173,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 min-h-screen transform transition-transform duration-200 md:static md:translate-x-0 ${
-          mobileNavOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 min-h-screen transform transition-transform duration-200 md:static md:translate-x-0 ${mobileNavOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
       >
         {/* Header */}
         <div className="p-5 border-b border-slate-800 flex items-center justify-between gap-3">
@@ -203,6 +207,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto">
           {navItems.map((item) => {
             if (item.superOnly && !isSuper) return null;
+            if (item.batchOnly && isSuper) return null;
             const isActive =
               item.href === '/admin'
                 ? pathname === '/admin'
@@ -213,11 +218,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 key={item.name}
                 href={item.href}
                 onClick={() => setMobileNavOpen(false)}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                  isActive
-                    ? 'bg-amber-500 text-slate-950 shadow-md font-bold'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-                }`}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${isActive
+                  ? 'bg-amber-500 text-slate-950 shadow-md font-bold'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                  }`}
               >
                 <Icon className={`w-4 h-4 ${isActive ? 'text-slate-950' : 'text-slate-400'}`} />
                 <span>{item.name}</span>

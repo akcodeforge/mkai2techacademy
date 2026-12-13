@@ -61,7 +61,7 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
                   id: true,
                   title: true,
                   lectures: {
-                    where: { isPublished: true },
+                    where: { isPublished: true, deletedAt: null },
                     orderBy: { order: 'asc' },
                     select: {
                       id: true,
