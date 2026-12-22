@@ -3,9 +3,11 @@ import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getActiveSessionUser } from '@/lib/auth/rbac';
 import { getPostAuthDestination } from '@/lib/auth/redirects';
+import { UserRole } from '@/lib/types';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import StudentAuthCard from '@/components/auth/StudentAuthCard';
+import { AdminSessionSwitchCard } from '@/components/auth/AdminSessionSwitchCard';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,13 +23,25 @@ export default async function LoginPage({
 }) {
   const user = await getActiveSessionUser({ allowUnverifiedAdmin: true });
   const destination = getPostAuthDestination(user);
-  if (destination) redirect(destination);
+  if (user?.role === UserRole.STUDENT && destination) {
+    redirect(destination);
+  }
+
+  const isAdminSession =
+    user?.role === UserRole.SUPER_ADMIN || user?.role === UserRole.BATCH_ADMIN;
 
   return (
     <div className="min-h-screen flex flex-col bg-cream-50">
       <Navbar user={null} />
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        <StudentAuthCard mode="login" error={searchParams?.error} />
+        {isAdminSession && user ? (
+          <AdminSessionSwitchCard
+            role={user.role}
+            adminHref={destination || '/admin/analytics'}
+          />
+        ) : (
+          <StudentAuthCard mode="login" error={searchParams?.error} />
+        )}
       </main>
       <Footer />
     </div>

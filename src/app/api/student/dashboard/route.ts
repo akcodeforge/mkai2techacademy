@@ -163,7 +163,6 @@ export async function GET(req: NextRequest) {
     const recentLectures = await prisma.lecture.findMany({
       where: {
         isPublished: true,
-        deletedAt: null,
         topic: {
           chapter: {
             subject: {
@@ -207,7 +206,6 @@ export async function GET(req: NextRequest) {
     const enrolledLectureIds = await prisma.lecture.findMany({
       where: {
         isPublished: true,
-        deletedAt: null,
         topic: {
           chapter: {
             subject: {

@@ -26,7 +26,6 @@ export async function GET(
               topics: {
                 include: {
                   lectures: {
-                    where: { deletedAt: null },
                     include: {
                       materials: true,
                     },

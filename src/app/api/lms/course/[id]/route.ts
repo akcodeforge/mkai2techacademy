@@ -51,7 +51,7 @@ export async function GET(
                   orderBy: { order: 'asc' },
                   include: {
                     lectures: {
-                      where: { isPublished: true, deletedAt: null },
+                      where: { isPublished: true },
                       orderBy: { order: 'asc' },
                       include: {
                         materials: true,

@@ -38,7 +38,7 @@ export interface JWTPayload extends SessionUser {
 /**
  * Creates a signed JWT session token
  */
-export function signSessionToken(user: SessionUser, expiresIn: SignOptions['expiresIn'] = '7d'): string {
+export function signSessionToken(user: SessionUser, expiresIn: SignOptions['expiresIn'] = '30d'): string {
   const payload: SessionUser = {
     id: user.id,
     email: user.email,
@@ -109,7 +109,7 @@ export function createSessionCookie(token: string): { name: string; value: strin
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
-      maxAge: 7 * 24 * 60 * 60, // 7 days
+      maxAge: 30 * 24 * 60 * 60, // 30 days (2592000s)
     },
   };
 }

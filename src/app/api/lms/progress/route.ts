@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
     }
 
     const lecture = await prisma.lecture.findFirst({
-      where: { id: lectureId, deletedAt: null },
+      where: { id: lectureId },
       select: {
         id: true,
         durationSec: true,

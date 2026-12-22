@@ -49,7 +49,7 @@ export async function checkCertificateEligibility(
                 topics: {
                   include: {
                     lectures: {
-                      where: { isPublished: true, deletedAt: null },
+                      where: { isPublished: true },
                       select: { id: true },
                     },
                   },
@@ -89,7 +89,7 @@ export async function checkCertificateEligibility(
                 topics: {
                   include: {
                     lectures: {
-                      where: { isPublished: true, deletedAt: null },
+                      where: { isPublished: true },
                       select: { id: true },
                     },
                   },

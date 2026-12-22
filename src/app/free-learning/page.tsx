@@ -31,8 +31,7 @@ export default async function FreeLearningPage() {
         { isDemo: true },
       ],
       isPublished: true,
-      deletedAt: null,
-    },
+      },
     include: {
       topic: {
         include: {

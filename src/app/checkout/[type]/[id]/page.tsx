@@ -65,15 +65,16 @@ export default function CheckoutPage() {
         const profileRes = await fetch('/api/student/profile');
         if (profileRes.ok) {
           const profileData = await profileRes.json();
-          if (profileData.user) {
-            setFullName(profileData.user.name || '');
-            setEmail(profileData.user.email || '');
-            if (profileData.user.studentProfile) {
-              setMobile(profileData.user.studentProfile.mobile || '');
-              setState(profileData.user.studentProfile.state || 'Uttar Pradesh');
-              setCity(profileData.user.studentProfile.city || '');
-              setAddress(profileData.user.studentProfile.addressLine || '');
-              setPincode(profileData.user.studentProfile.pincode || '');
+          const userProfile = profileData.profile || profileData.user;
+          if (userProfile) {
+            setFullName(userProfile.name || '');
+            setEmail(userProfile.email || '');
+            if (userProfile.studentProfile) {
+              setMobile(userProfile.studentProfile.mobile || '');
+              setState(userProfile.studentProfile.state || 'Uttar Pradesh');
+              setCity(userProfile.studentProfile.city || '');
+              setAddress(userProfile.studentProfile.addressLine || '');
+              setPincode(userProfile.studentProfile.pincode || '');
             }
           }
         }
@@ -87,9 +88,9 @@ export default function CheckoutPage() {
 
         // 3. Fetch product details
         if (productType === 'COURSE') {
-          const courseRes = await fetch(`/api/public/courses?slug=${productId}`);
+          const courseRes = await fetch('/api/public/courses', { cache: 'no-store' });
           const data = await courseRes.json();
-          const item = data.courses?.[0];
+          const item = (data.courses || data.data || []).find((c: any) => c.id === productId || c.slug === productId);
           if (item) {
             setProduct({
               id: item.id,
@@ -104,9 +105,9 @@ export default function CheckoutPage() {
             setError('Course not found.');
           }
         } else {
-          const batchRes = await fetch(`/api/public/batches?slug=${productId}`);
+          const batchRes = await fetch('/api/public/batches', { cache: 'no-store' });
           const data = await batchRes.json();
-          const item = data.batches?.[0];
+          const item = (data.batches || data.data || []).find((b: any) => b.id === productId || b.slug === productId);
           if (item) {
             setProduct({
               id: item.id,

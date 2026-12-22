@@ -15,7 +15,7 @@ export async function GET(
     const lectureId = params.id;
 
     const lecture = await prisma.lecture.findFirst({
-      where: { id: lectureId, deletedAt: null },
+      where: { id: lectureId },
       include: {
         materials: true,
         topic: {

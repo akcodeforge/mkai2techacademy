@@ -28,8 +28,8 @@ interface BatchDetailProps {
 
 export default async function BatchDetailPage({ params }: BatchDetailProps) {
   const user = await getSessionUser();
-  const batch = await prisma.batch.findUnique({
-    where: { slug: params.slug },
+  const batch = await prisma.batch.findFirst({
+    where: { OR: [{ slug: params.slug }, { id: params.slug }] },
     select: {
       id: true,
       name: true,
@@ -77,7 +77,7 @@ export default async function BatchDetailPage({ params }: BatchDetailProps) {
                 select: {
                   id: true,
                   lectures: {
-                    where: { isPublished: true, deletedAt: null },
+                    where: { isPublished: true },
                     orderBy: { order: 'asc' },
                     select: {
                       id: true,

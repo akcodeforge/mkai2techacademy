@@ -61,9 +61,7 @@ export async function softDeleteEntity(params: SoftDeleteParams) {
     if (!snapshot) throw new Error(`Batch with id ${entityId} not found.`);
     await db.batch.update({ where: { id: entityId }, data: { deletedAt: now } });
   } else if (normType === 'lecture') {
-    snapshot = await db.lecture.findUnique({ where: { id: entityId } });
-    if (!snapshot) throw new Error(`Lecture with id ${entityId} not found.`);
-    await db.lecture.update({ where: { id: entityId }, data: { deletedAt: now } });
+    throw new Error('Lecture soft-delete is temporarily deferred until the D12 migration is applied.');
   } else if (normType === 'material') {
     snapshot = await db.material.findUnique({ where: { id: entityId } });
     if (!snapshot) throw new Error(`Material with id ${entityId} not found.`);
@@ -140,10 +138,7 @@ export async function restoreEntity(recycleBinId: string, adminId: string, ipAdd
         data: { deletedAt: null },
       });
     } else if (normType === 'lecture') {
-      await tx.lecture.update({
-        where: { id: item.entityId },
-        data: { deletedAt: null },
-      });
+      throw new Error('Lecture restore is temporarily deferred until the D12 migration is applied.');
     } else if (normType === 'material') {
       await tx.material.create({ data: snapshot });
     } else if (normType === 'faculty') {

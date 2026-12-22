@@ -79,7 +79,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       const lectureId = typeof body.lectureId === 'string' ? body.lectureId.trim() : '';
       const fileUrl = typeof body.fileUrl === 'string' ? body.fileUrl.trim() : '';
       if (!fileUrl) return NextResponse.json({ success: false, error: 'fileUrl is required for Material.' }, { status: 400 });
-      const lecture = await prisma.lecture.findFirst({ where: { id: lectureId, deletedAt: null, topic: { chapter: { subject: { batchId } } } }, select: { id: true } });
+      const lecture = await prisma.lecture.findFirst({ where: { id: lectureId, topic: { chapter: { subject: { batchId } } } }, select: { id: true } });
       if (!lecture) return NextResponse.json({ success: false, error: 'Lecture not found in this batch.' }, { status: 404 });
       const created = await prisma.material.create({
         data: { title, lectureId, fileKey: fileUrl, fileSizeMb: Number(body.fileSizeMb) || 0 },
@@ -152,7 +152,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
     if (entityType === 'Lecture') {
       const existing = await prisma.lecture.findFirst({
-        where: { id: entityId, deletedAt: null, topic: { chapter: { subject: { batchId } } } },
+        where: { id: entityId, topic: { chapter: { subject: { batchId } } } },
       });
       if (!existing) return NextResponse.json({ success: false, error: 'Lecture not found in this batch.' }, { status: 404 });
       const updated = await prisma.lecture.update({
@@ -219,7 +219,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
 
     if (entityType === 'Lecture') {
       const lecture = await prisma.lecture.findFirst({
-        where: { id: entityId, deletedAt: null, topic: { chapter: { subject: { batchId } } } },
+        where: { id: entityId, topic: { chapter: { subject: { batchId } } } },
         select: { id: true },
       });
       if (!lecture) return NextResponse.json({ success: false, error: 'Lecture not found in this batch.' }, { status: 404 });

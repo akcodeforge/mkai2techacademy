@@ -218,7 +218,12 @@ export async function GET(req: NextRequest) {
   const cookieData = createSessionCookie(sessionToken);
 
   // Redirect target
-  const destination = isAdmin ? '/admin/login?requires2fa=true' : '/student/dashboard';
+  const needsProfileCompletion = !isAdmin && !user.studentProfile?.mobile;
+  const destination = isAdmin
+    ? '/admin/login?requires2fa=true'
+    : needsProfileCompletion
+    ? '/student/complete-profile'
+    : '/student/dashboard';
   const response = NextResponse.redirect(`${origin}${destination}`);
   response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   response.headers.set('Pragma', 'no-cache');

@@ -59,12 +59,40 @@ export async function PATCH(req: NextRequest) {
       policyVersion,
     } = body;
 
-    // Check if student attempted to alter protected fields
-    if (body.email !== undefined || body.mobile !== undefined) {
+    // Check if student attempted to alter protected email
+    if (body.email !== undefined) {
       return NextResponse.json(
-        { error: 'Security Violation: Registered email and mobile cannot be altered directly. Contact support for assistance.' },
+        { error: 'Security Violation: Registered email cannot be altered directly. Contact support for assistance.' },
         { status: 400 }
       );
+    }
+
+    // Check existing profile to enforce PRD §6: mobile can only be set once during initial profile completion
+    const existingProfile = await prisma.studentProfile.findUnique({
+      where: { userId: auth.user.id },
+      select: { mobile: true },
+    });
+
+    let normalizedMobile: string | undefined = undefined;
+    if (body.mobile !== undefined) {
+      const raw = String(body.mobile || '').trim().replace(/[\s-]/g, '');
+      const digits = raw.startsWith('+91') ? raw.slice(3) : raw.startsWith('91') && raw.length === 12 ? raw.slice(2) : raw;
+      if (!/^[6-9]\d{9}$/.test(digits)) {
+        return NextResponse.json(
+          { error: 'Please enter a valid 10-digit Indian mobile number (with or without +91).' },
+          { status: 400 }
+        );
+      }
+      const candidate = `+91${digits}`;
+      if (existingProfile?.mobile && existingProfile.mobile !== candidate) {
+        return NextResponse.json(
+          { error: 'Registered mobile number cannot be altered directly. Contact support for assistance.' },
+          { status: 400 }
+        );
+      }
+      if (!existingProfile?.mobile) {
+        normalizedMobile = candidate;
+      }
     }
 
     // Update user display name if provided
@@ -80,6 +108,7 @@ export async function PATCH(req: NextRequest) {
       where: { userId: auth.user.id },
       create: {
         userId: auth.user.id,
+        ...(normalizedMobile !== undefined ? { mobile: normalizedMobile } : {}),
         dob: dob ? new Date(dob) : null,
         classOrQualification: classOrQualification || null,
         city: city || null,
@@ -95,6 +124,7 @@ export async function PATCH(req: NextRequest) {
         isVerified: true,
       },
       update: {
+        ...(normalizedMobile !== undefined ? { mobile: normalizedMobile } : {}),
         dob: dob ? new Date(dob) : undefined,
         classOrQualification: classOrQualification !== undefined ? classOrQualification : undefined,
         city: city !== undefined ? city : undefined,
@@ -129,6 +159,12 @@ export async function PATCH(req: NextRequest) {
       profile: updatedProfile,
     });
   } catch (error: any) {
+    if (error?.code === 'P2002') {
+      return NextResponse.json(
+        { error: 'This mobile number is already registered with another account.' },
+        { status: 409 }
+      );
+    }
     console.error('Profile update error:', error);
     return NextResponse.json({ error: 'Failed to update profile', details: error.message }, { status: 500 });
   }

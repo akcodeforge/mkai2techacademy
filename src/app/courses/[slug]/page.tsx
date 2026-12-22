@@ -27,8 +27,8 @@ interface CourseDetailPageProps {
 }
 
 export default async function CourseDetailPage({ params }: CourseDetailPageProps) {
-  const course = await prisma.course.findUnique({
-    where: { slug: params.slug },
+  const course = await prisma.course.findFirst({
+    where: { OR: [{ slug: params.slug }, { id: params.slug }] },
     select: {
       id: true,
       title: true,
@@ -61,7 +61,7 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
                   id: true,
                   title: true,
                   lectures: {
-                    where: { isPublished: true, deletedAt: null },
+                    where: { isPublished: true },
                     orderBy: { order: 'asc' },
                     select: {
                       id: true,

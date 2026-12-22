@@ -112,7 +112,6 @@ export class EntitlementService {
       lectures = await prisma.lecture.findMany({
         where: {
           isPublished: true,
-          deletedAt: null,
           topic: {
             chapter: {
               subject: {
@@ -127,7 +126,6 @@ export class EntitlementService {
       lectures = await prisma.lecture.findMany({
         where: {
           isPublished: true,
-          deletedAt: null,
           topic: {
             chapter: {
               subject: {

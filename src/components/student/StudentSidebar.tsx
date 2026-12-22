@@ -14,6 +14,7 @@ import {
   Bell,
   LogOut,
   Sparkles,
+  Globe,
 } from 'lucide-react';
 
 interface StudentSidebarProps {
@@ -53,6 +54,13 @@ export default function StudentSidebar({ onLogout }: StudentSidebarProps) {
 
       {/* Navigation Links */}
       <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto">
+        <Link
+          href="/"
+          className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-amber-400 hover:bg-slate-800/80 transition-colors border border-amber-500/20 mb-2"
+        >
+          <Globe className="w-4 h-4 shrink-0" />
+          <span>Visit Website</span>
+        </Link>
         {navigation.map((item) => {
           const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, RefreshCw, Lock, Plus, Pencil, Trash2, X, AlertTriangle } from 'lucide-react';
+import LearningOutcomesBuilder from '@/components/admin/LearningOutcomesBuilder';
 
 export const dynamic = 'force-dynamic';
 
@@ -79,6 +80,7 @@ export default function SuperAdminCoursesPage() {
       validityType: 'LIFETIME',
       customDays: '',
       bannerUrl: '',
+      learningOutcomes: [],
       isPublished: false,
     });
     setModalOpen(true);
@@ -100,6 +102,7 @@ export default function SuperAdminCoursesPage() {
       validityType: c.validityType || 'LIFETIME',
       customDays: c.customDays ? String(c.customDays) : '',
       bannerUrl: c.bannerUrl || '',
+      learningOutcomes: Array.isArray(c.learningOutcomes) ? c.learningOutcomes : [],
       isPublished: Boolean(c.isPublished),
     });
     setModalOpen(true);
@@ -149,6 +152,7 @@ export default function SuperAdminCoursesPage() {
           validityType,
           customDays,
           bannerUrl,
+          learningOutcomes: (Array.isArray(form.learningOutcomes) ? form.learningOutcomes : []).map((s: string) => s.trim()).filter(Boolean),
           isPublished: Boolean(form.isPublished),
         }),
       });
@@ -401,6 +405,10 @@ export default function SuperAdminCoursesPage() {
                     className="w-full rounded-lg border p-2"
                   />
                 </div>
+                <LearningOutcomesBuilder
+                  value={Array.isArray(form.learningOutcomes) ? form.learningOutcomes : []}
+                  onChange={(next) => setForm({ ...form, learningOutcomes: next })}
+                />
                 <label className="flex items-center gap-2 font-semibold pt-1">
                   <input
                     type="checkbox"
