@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
     }
 
     const configuredOrigin = (process.env.NEXT_PUBLIC_APP_URL || '').trim().replace(/\/+$/, '');
-    const origin = configuredOrigin || req.nextUrl.origin || 'http://localhost:3000';
+    const origin = req.nextUrl.origin || configuredOrigin || 'http://localhost:3000';
     const redirectUri = `${origin}/api/auth/google/callback`;
 
     const state = crypto.randomBytes(16).toString('hex');
