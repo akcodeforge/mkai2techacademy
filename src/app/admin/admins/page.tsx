@@ -13,6 +13,7 @@ import {
   Check,
   AlertTriangle,
   ArrowLeft,
+  Trash2,
   X,
 } from 'lucide-react';
 
@@ -64,6 +65,34 @@ export default function SuperAdminAdminsPage() {
   const [createPassword, setCreatePassword] = useState('');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+
+  // Delete Admin modal state
+  const [deleteTarget, setDeleteTarget] = useState<AdminRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const handleDeleteAdmin = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch(`/api/admin/super/admins/${encodeURIComponent(deleteTarget.id)}`, {
+        method: 'DELETE',
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setDeleteError(json?.error || 'Failed to delete administrator.');
+        return;
+      }
+      setActionSuccess(json?.message || `Administrator "${deleteTarget.name}" removed.`);
+      setDeleteTarget(null);
+      await fetchAdmins();
+    } catch {
+      setDeleteError('Network error while deleting administrator.');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const handleCreateAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -389,6 +418,18 @@ export default function SuperAdminAdminsPage() {
                             <KeyRound className="w-3.5 h-3.5 text-[#D4AF37]" />
                             Issue Password Reset
                           </button>
+                          <button
+                            type="button"
+                            disabled={admin.isSelf}
+                            onClick={() => {
+                              setDeleteError(null);
+                              setDeleteTarget(admin);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#8A273D]/40 bg-[#8A273D]/10 text-[#8A273D] px-3 py-1.5 text-xs font-semibold hover:bg-[#8A273D]/20 disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Delete Admin
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -536,6 +577,53 @@ export default function SuperAdminAdminsPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      ) : null}
+
+      {deleteTarget ? (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 text-[#0F1E36]">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[#8A273D]">Delete Admin Account</h2>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="text-neutral-500 hover:text-[#0F1E36]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="rounded-xl bg-[#FAF7F0] border border-neutral-200 p-4 text-xs space-y-1">
+              <p><span className="font-semibold">Name:</span> {deleteTarget.name}</p>
+              <p><span className="font-semibold">Email:</span> {deleteTarget.email}</p>
+              <p><span className="font-semibold">Role:</span> {deleteTarget.role}</p>
+            </div>
+            <p className="text-xs text-[#0F1E36]/75 leading-relaxed">
+              This will safely deactivate this account, invalidate all active sessions, and revoke all course and batch assignments immediately. Historical audit, payment, invoice, and course records are preserved.
+            </p>
+            {deleteError && (
+              <div className="rounded-lg border border-[#8A273D]/30 bg-[#8A273D]/10 px-3 py-2 text-xs text-[#8A273D]">
+                {deleteError}
+              </div>
+            )}
+            <div className="flex gap-2 justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold hover:bg-neutral-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleDeleteAdmin}
+                className="rounded-lg bg-[#8A273D] text-white px-4 py-2 text-xs font-bold hover:bg-[#8A273D]/90 disabled:opacity-60"
+              >
+                {deleting ? 'Deleting…' : 'Confirm Delete'}
+              </button>
+            </div>
           </div>
         </div>
       ) : null}

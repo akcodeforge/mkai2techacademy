@@ -87,3 +87,113 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     return NextResponse.json({ success: false, error: 'Failed to update Batch Administrator.' }, { status: 500 });
   }
 }
+
+/**
+ * DELETE: Safely deactivate/soft-delete an admin account (SUPER_ADMIN or BATCH_ADMIN),
+ * revoke all course & batch assignments, invalidate active sessions via tokenVersion increment,
+ * and preserve all AuditEvent / historical records.
+ */
+export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+  const auth = await requireAuth(req, [UserRole.SUPER_ADMIN]);
+  if (auth instanceof NextResponse) return auth;
+
+  const targetId = typeof params?.id === 'string' ? params.id.trim() : '';
+  if (!targetId) {
+    return NextResponse.json({ success: false, error: 'Administrator ID is required.' }, { status: 400 });
+  }
+  if (targetId === auth.user.id) {
+    return NextResponse.json(
+      { success: false, error: 'You cannot delete your own currently logged-in Super Admin account.' },
+      { status: 403 }
+    );
+  }
+
+  try {
+    const target = await prisma.user.findUnique({
+      where: { id: targetId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        isActive: true,
+        deletedAt: true,
+        adminProfile: { select: { id: true } },
+      },
+    });
+
+    if (!target || target.deletedAt !== null) {
+      return NextResponse.json({ success: false, error: 'Administrator not found.' }, { status: 404 });
+    }
+    if (target.role !== UserRole.SUPER_ADMIN && target.role !== UserRole.BATCH_ADMIN) {
+      return NextResponse.json(
+        { success: false, error: 'Target account is not an administrator.' },
+        { status: 400 }
+      );
+    }
+
+    if (target.role === UserRole.SUPER_ADMIN) {
+      const activeSuperCount = await prisma.user.count({
+        where: { role: UserRole.SUPER_ADMIN, isActive: true, deletedAt: null },
+      });
+      if (activeSuperCount <= 1) {
+        return NextResponse.json(
+          { success: false, error: 'Cannot delete the last active SUPER_ADMIN account.' },
+          { status: 409 }
+        );
+      }
+    }
+
+    const clientIp = resolveClientIp(req);
+    await prisma.$transaction(async (tx) => {
+      if (target.adminProfile?.id) {
+        await tx.adminBatchAssignment.deleteMany({
+          where: { adminProfileId: target.adminProfile.id },
+        });
+        await tx.courseTeacherAssignment.deleteMany({
+          where: { adminProfileId: target.adminProfile.id },
+        });
+      }
+
+      await tx.user.update({
+        where: { id: targetId },
+        data: {
+          isActive: false,
+          deletedAt: new Date(),
+          tokenVersion: { increment: 1 },
+        },
+      });
+
+      await logAuditEvent({
+        adminId: auth.user.id,
+        action: 'DELETE_ADMIN_ACCOUNT',
+        entityType: 'User',
+        entityId: target.id,
+        oldValues: {
+          id: target.id,
+          name: target.name,
+          email: target.email,
+          role: target.role,
+          isActive: target.isActive,
+        },
+        newValues: {
+          isActive: false,
+          deletedAt: 'SET',
+          assignmentsRevoked: true,
+          sessionsInvalidated: true,
+        },
+        ipAddress: clientIp.auditIp,
+        userAgent: req.headers?.get?.('user-agent') ?? null,
+        tx,
+      });
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `${target.role === UserRole.SUPER_ADMIN ? 'Super Admin' : 'Batch Admin'} "${target.name}" has been deactivated, sessions invalidated, and assignments revoked.`,
+    });
+  } catch (error) {
+    console.error('Delete admin account error:', error);
+    return NextResponse.json({ success: false, error: 'Failed to delete administrator account.' }, { status: 500 });
+  }
+}
