@@ -89,8 +89,9 @@ model AdminProfile {
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   designation           String?
   phone                 String?
-  batchAssignments      AdminBatchAssignment[]
-  subjectAssignments    SubjectTeacherAssignment[]
+  batchAssignments         AdminBatchAssignment[]
+  courseTeacherAssignments CourseTeacherAssignment[]
+  subjectAssignments       SubjectTeacherAssignment[]
   inactivityTimeoutMins Int       @default(30)
 }
 
@@ -103,6 +104,18 @@ model AdminBatchAssignment {
   assignedAt     DateTime     @default(now())
 
   @@unique([adminProfileId, batchId])
+}
+
+model CourseTeacherAssignment {
+  id             String       @id @default(uuid())
+  adminProfileId String
+  adminProfile   AdminProfile @relation(fields: [adminProfileId], references: [id], onDelete: Cascade)
+  courseId       String
+  course         Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  assignedAt     DateTime     @default(now())
+
+  @@unique([adminProfileId, courseId])
+  @@index([courseId])
 }
 
 model SubjectTeacherAssignment {
@@ -178,8 +191,9 @@ model Course {
   updatedAt        DateTime       @updatedAt
   deletedAt        DateTime?
 
-  subjects         Subject[]
-  orders           Order[]
+  subjects           Subject[]
+  teacherAssignments CourseTeacherAssignment[]
+  orders             Order[]
   entitlements     Entitlement[]
   reviews          Review[]
   wishlists        Wishlist[]
@@ -206,9 +220,9 @@ model Batch {
   updatedAt        DateTime       @updatedAt
   deletedAt        DateTime?
 
-  subjects         Subject[]
-  adminAssignments AdminBatchAssignment[]
-  orders           Order[]
+  subjects           Subject[]
+  adminAssignments   AdminBatchAssignment[]
+  orders             Order[]
   entitlements     Entitlement[]
   announcements    BatchAnnouncement[]
   reviews          Review[]

@@ -41,7 +41,7 @@ function AdminLoginForm() {
           const batchRes = await fetch('/api/admin/batch/analytics', { cache: 'no-store' });
           if (!active) return;
           if (batchRes.ok) {
-            router.replace('/admin/analytics');
+            router.replace('/admin/my-batches');
           }
         }
       } catch {
@@ -146,7 +146,7 @@ function AdminLoginForm() {
         return;
       }
 
-      router.replace('/admin/analytics');
+      router.replace(data.user?.role === 'BATCH_ADMIN' ? '/admin/my-batches' : '/admin/analytics');
     } catch {
       setError('Network error during 2FA verification.');
     } finally {
@@ -358,7 +358,7 @@ function AdminLoginForm() {
 
             <button
               type="button"
-              onClick={() => router.replace('/admin/analytics')}
+              onClick={() => router.replace('/admin')}
               className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition"
             >
               I Have Saved My Codes — Enter Admin Desk

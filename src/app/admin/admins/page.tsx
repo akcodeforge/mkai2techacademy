@@ -56,6 +56,54 @@ export default function SuperAdminAdminsPage() {
   const [issuedToken, setIssuedToken] = useState<IssuedTokenInfo | null>(null);
   const [copied, setCopied] = useState(false);
 
+  // Create Admin modal state
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createName, setCreateName] = useState('');
+  const [createEmail, setCreateEmail] = useState('');
+  const [createRole, setCreateRole] = useState<'BATCH_ADMIN' | 'SUPER_ADMIN'>('BATCH_ADMIN');
+  const [createPassword, setCreatePassword] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+
+  const handleCreateAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreateError(null);
+    const name = createName.trim();
+    const email = createEmail.trim().toLowerCase();
+    if (!name || !email) {
+      setCreateError('Full name and email are required.');
+      return;
+    }
+    if (createPassword.length < 12) {
+      setCreateError('Initial password must be at least 12 characters.');
+      return;
+    }
+    setCreating(true);
+    try {
+      const res = await fetch('/api/admin/super/admins', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, role: createRole, temporaryPassword: createPassword }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setCreateError(json?.error || 'Failed to create administrator.');
+        return;
+      }
+      setActionSuccess(`${createRole === 'SUPER_ADMIN' ? 'Super Admin' : 'Batch Admin'} "${name}" created successfully.`);
+      setShowCreateModal(false);
+      setCreateName('');
+      setCreateEmail('');
+      setCreateRole('BATCH_ADMIN');
+      setCreatePassword('');
+      await fetchAdmins();
+    } catch {
+      setCreateError('Network error while creating administrator.');
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const fetchAdmins = async () => {
     setLoading(true);
     setError(null);
@@ -196,15 +244,28 @@ export default function SuperAdminAdminsPage() {
               Directory of active administrators and step-up TOTP security actions.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={fetchAdmins}
-            disabled={loading}
-            className="inline-flex items-center gap-2 self-start sm:self-auto rounded-lg bg-[#0F1E36] text-[#FAF7F0] px-4 py-2 text-sm font-medium hover:bg-[#0F1E36]/90 disabled:opacity-60 transition"
-          >
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => {
+                setCreateError(null);
+                setShowCreateModal(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#D4AF37] text-[#0F1E36] px-4 py-2 text-sm font-bold hover:bg-[#c5a02e] transition"
+            >
+              <Users className="w-4 h-4" />
+              Create Admin
+            </button>
+            <button
+              type="button"
+              onClick={fetchAdmins}
+              disabled={loading}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#0F1E36] text-[#FAF7F0] px-4 py-2 text-sm font-medium hover:bg-[#0F1E36]/90 disabled:opacity-60 transition"
+            >
             <RefreshCw className={`w-4 h-4 text-[#D4AF37] ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
+          </div>
         </header>
 
         {actionSuccess ? (
@@ -385,6 +446,93 @@ export default function SuperAdminAdminsPage() {
                   className="rounded-lg bg-[#8A273D] text-white px-4 py-2 text-xs font-medium hover:bg-[#8A273D]/90 disabled:opacity-60"
                 >
                   {submitting ? 'Verifying…' : 'Confirm'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
+      {showCreateModal ? (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 text-[#0F1E36]">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold">Create Administrator</h2>
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(false)}
+                className="text-neutral-500 hover:text-[#0F1E36]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateAdmin} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold mb-1">Full Name *</label>
+                <input
+                  required
+                  value={createName}
+                  onChange={(e) => setCreateName(e.target.value)}
+                  placeholder="e.g. Prof. Anita Sharma"
+                  className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Email *</label>
+                <input
+                  required
+                  type="email"
+                  value={createEmail}
+                  onChange={(e) => setCreateEmail(e.target.value)}
+                  placeholder="admin@mkai2techacademy.com"
+                  className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Role *</label>
+                <select
+                  value={createRole}
+                  onChange={(e) => setCreateRole(e.target.value as 'BATCH_ADMIN' | 'SUPER_ADMIN')}
+                  className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50"
+                >
+                  <option value="BATCH_ADMIN">BATCH_ADMIN (Teacher)</option>
+                  <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Initial Temporary Password * (min 12 chars)</label>
+                <input
+                  required
+                  type="password"
+                  minLength={12}
+                  value={createPassword}
+                  onChange={(e) => setCreatePassword(e.target.value)}
+                  placeholder="Minimum 12 characters"
+                  className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50"
+                />
+                <p className="text-[11px] text-neutral-500 mt-1">
+                  Mandatory password change and 2FA setup are enforced on first login.
+                </p>
+              </div>
+              {createError && (
+                <div className="rounded-lg border border-[#8A273D]/30 bg-[#8A273D]/10 px-3 py-2 text-[#8A273D]">
+                  {createError}
+                </div>
+              )}
+              <div className="flex gap-2 justify-end pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateModal(false)}
+                  className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold hover:bg-neutral-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creating}
+                  className="rounded-lg bg-[#D4AF37] text-[#0F1E36] px-4 py-2 text-xs font-bold hover:bg-[#c5a02e] disabled:opacity-60"
+                >
+                  {creating ? 'Creating…' : 'Create Admin'}
                 </button>
               </div>
             </form>

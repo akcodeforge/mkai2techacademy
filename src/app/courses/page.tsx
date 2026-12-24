@@ -34,6 +34,7 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
   // 2. Build where filter
   const where: any = {
     isPublished: true,
+    deletedAt: null,
   };
 
   if (query) {

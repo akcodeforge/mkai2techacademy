@@ -10,44 +10,83 @@ export async function GET(req: NextRequest) {
   if (auth instanceof NextResponse) return auth;
 
   try {
-    const assignments = await prisma.adminBatchAssignment.findMany({
-      where: {
-        adminProfile: {
-          userId: auth.user.id,
+    const [batchAssignments, courseAssignments] = await Promise.all([
+      prisma.adminBatchAssignment.findMany({
+        where: {
+          adminProfile: {
+            userId: auth.user.id,
+          },
+          batch: {
+            deletedAt: null,
+          },
         },
-        batch: {
-          deletedAt: null,
-        },
-      },
-      include: {
-        batch: {
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-            isPublished: true,
-            validityType: true,
-            category: { select: { name: true } },
-            _count: {
-              select: {
-                subjects: true,
-                entitlements: { where: { isActive: true } },
+        include: {
+          batch: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              isPublished: true,
+              validityType: true,
+              category: { select: { name: true } },
+              _count: {
+                select: {
+                  subjects: true,
+                  entitlements: { where: { isActive: true } },
+                },
               },
             },
           },
         },
-      },
-      orderBy: { assignedAt: 'desc' },
-    });
+        orderBy: { assignedAt: 'desc' },
+      }),
+      prisma.courseTeacherAssignment.findMany({
+        where: {
+          adminProfile: {
+            userId: auth.user.id,
+          },
+          course: {
+            deletedAt: null,
+          },
+        },
+        include: {
+          course: {
+            select: {
+              id: true,
+              title: true,
+              slug: true,
+              isPublished: true,
+              validityType: true,
+              category: { select: { name: true } },
+              _count: {
+                select: {
+                  subjects: true,
+                  entitlements: { where: { isActive: true } },
+                },
+              },
+            },
+          },
+        },
+        orderBy: { assignedAt: 'desc' },
+      }),
+    ]);
 
-    const batches = assignments.map((a) => ({
+    const batches = batchAssignments.map((a) => ({
       ...a.batch,
       assignedAt: a.assignedAt,
     }));
 
-    return NextResponse.json({ success: true, batches });
+    const courses = courseAssignments.map((a) => ({
+      ...a.course,
+      assignedAt: a.assignedAt,
+    }));
+
+    return NextResponse.json({ success: true, batches, courses });
   } catch (error) {
-    console.error('Fetch assigned batches error:', error);
-    return NextResponse.json({ error: 'Failed to load assigned batches.' }, { status: 500 });
+    console.error('Fetch assigned courses and batches error:', error);
+    return NextResponse.json(
+      { error: 'Failed to load assigned courses and batches.' },
+      { status: 500 }
+    );
   }
 }

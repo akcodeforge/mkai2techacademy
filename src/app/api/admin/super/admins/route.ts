@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
 }
 
 /**
- * POST: Create a new BATCH_ADMIN account with mandatory password change on first login.
+ * POST: Create a new BATCH_ADMIN or SUPER_ADMIN account with mandatory password change on first login.
  */
 export async function POST(req: NextRequest) {
   const auth = await requireAuth(req, [UserRole.SUPER_ADMIN]);
@@ -58,9 +58,15 @@ export async function POST(req: NextRequest) {
     const name = typeof body.name === 'string' ? body.name.trim() : '';
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
     const temporaryPassword = typeof body.temporaryPassword === 'string' ? body.temporaryPassword : '';
-    const batchIds = Array.isArray(body.batchIds)
-      ? Array.from(new Set(body.batchIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0).map((id) => id.trim())))
-      : [];
+    const requestedRole = typeof body.role === 'string' ? body.role.trim().toUpperCase() : UserRole.BATCH_ADMIN;
+    if (requestedRole !== UserRole.BATCH_ADMIN && requestedRole !== UserRole.SUPER_ADMIN) {
+      return NextResponse.json({ success: false, error: 'role must be BATCH_ADMIN or SUPER_ADMIN.' }, { status: 400 });
+    }
+    const role = requestedRole as UserRole;
+    const batchIds =
+      role === UserRole.BATCH_ADMIN && Array.isArray(body.batchIds)
+        ? Array.from(new Set(body.batchIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0).map((id) => id.trim())))
+        : [];
 
     if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ success: false, error: 'Valid name and email are required.' }, { status: 400 });
@@ -85,7 +91,7 @@ export async function POST(req: NextRequest) {
         data: {
           name,
           email,
-          role: UserRole.BATCH_ADMIN,
+          role,
           isActive: true,
           mustChangePassword: true,
           twoFactorEnabled: false,
@@ -109,7 +115,7 @@ export async function POST(req: NextRequest) {
 
       await logAuditEvent({
         adminId: auth.user.id,
-        action: 'CREATE_BATCH_ADMIN',
+        action: role === UserRole.SUPER_ADMIN ? 'CREATE_SUPER_ADMIN' : 'CREATE_BATCH_ADMIN',
         entityType: 'User',
         entityId: user.id,
         newValues: { id: user.id, email: user.email, role: user.role, batchIds },

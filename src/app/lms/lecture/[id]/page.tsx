@@ -65,8 +65,39 @@ export default function LmsLecturePlayerPage() {
   const [showReportModal, setShowReportModal] = useState(false);
 
   const playerContainerRef = useRef<HTMLDivElement>(null);
+  const youtubeIframeRef = useRef<HTMLIFrameElement>(null);
   const progressTimerRef = useRef<NodeJS.Timeout | null>(null);
   const heartbeatTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Send play/pause commands to YouTube iframe without reloading src
+  useEffect(() => {
+    const win = youtubeIframeRef.current?.contentWindow;
+    if (!win) return;
+    const func = isPlaying && !isPlaybackBlocked ? 'playVideo' : 'pauseVideo';
+    win.postMessage(JSON.stringify({ event: 'command', func, args: [] }), 'https://www.youtube-nocookie.com');
+  }, [isPlaying, isPlaybackBlocked]);
+
+  // Listen for real YouTube video duration & ended state via postMessage
+  useEffect(() => {
+    function handleMessage(event: MessageEvent) {
+      if (event.origin !== 'https://www.youtube-nocookie.com') return;
+      try {
+        const msg = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+        if (msg?.event === 'infoDelivery' && msg.info) {
+          if (typeof msg.info.duration === 'number' && msg.info.duration > 0) {
+            setDuration(Math.floor(msg.info.duration));
+          }
+          if (msg.info.playerState === 0) {
+            setIsPlaying(false);
+          }
+        }
+      } catch {
+        // Ignore non-JSON postMessage payloads
+      }
+    }
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
 
   // 1. Fetch Lecture Details & Progress
   useEffect(() => {
@@ -131,16 +162,14 @@ export default function LmsLecturePlayerPage() {
 
     acquireLease();
 
-    // 30-second heartbeat to extend lease; stops playback immediately if lease fails/expires
+    // 30-second heartbeat to extend lease; attempts seamless re-acquisition before blocking playback
     heartbeatTimerRef.current = setInterval(async () => {
       if (!currentLeaseId) return;
       const hb = await requestHeartbeatLease(currentLeaseId);
       if (!active) return;
       if (!hb.ok) {
         currentLeaseId = null;
-        setLeaseId(null);
-        setIsPlaying(false);
-        setLeaseError(hb.error || 'Playback session lease expired or was invalidated.');
+        await acquireLease();
       }
     }, 30000);
 
@@ -209,8 +238,24 @@ export default function LmsLecturePlayerPage() {
     setIsPlaying(!isPlaying);
   };
 
+  const seekToTime = (target: number) => {
+    const clamped = Math.max(0, Math.min(duration, Math.floor(target)));
+    setCurrentTime(clamped);
+    youtubeIframeRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: 'command', func: 'seekTo', args: [clamped, true] }),
+      'https://www.youtube-nocookie.com'
+    );
+  };
+
   const seek = (seconds: number) => {
-    setCurrentTime((prev) => Math.max(0, Math.min(duration, prev + seconds)));
+    setCurrentTime((prev) => {
+      const next = Math.max(0, Math.min(duration, prev + seconds));
+      youtubeIframeRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: 'command', func: 'seekTo', args: [Math.floor(next), true] }),
+        'https://www.youtube-nocookie.com'
+      );
+      return next;
+    });
   };
 
   const handleSpeedChange = (speed: number) => {
@@ -374,11 +419,16 @@ export default function LmsLecturePlayerPage() {
             <div className="absolute inset-0 flex items-center justify-center bg-slate-950">
               {lecture.videoProvider === 'YOUTUBE' ? (
                 <iframe
+                  ref={youtubeIframeRef}
                   className="w-full h-full pointer-events-none opacity-85"
-                  src={`https://www.youtube-nocookie.com/embed/${lecture.videoId}?autoplay=${
-                    isPlaying && !isPlaybackBlocked ? 1 : 0
-                  }&controls=0&modestbranding=1&rel=0`}
+                  src={`https://www.youtube-nocookie.com/embed/${lecture.videoId}?enablejsapi=1&controls=0&modestbranding=1&rel=0`}
                   title={lecture.title}
+                  onLoad={() => {
+                    youtubeIframeRef.current?.contentWindow?.postMessage(
+                      JSON.stringify({ event: 'listening' }),
+                      'https://www.youtube-nocookie.com'
+                    );
+                  }}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 />
               ) : (
@@ -430,12 +480,16 @@ export default function LmsLecturePlayerPage() {
             <div className="relative z-10 p-4 bg-gradient-to-t from-black/90 via-black/60 to-transparent space-y-2 opacity-90 group-hover:opacity-100 transition-opacity">
               {/* Timeline Scrubber */}
               <div className="space-y-1">
-                <div className="w-full bg-slate-700/60 rounded-full h-1.5 cursor-pointer relative overflow-hidden">
-                  <div
-                    className="bg-amber-400 h-1.5 rounded-full"
-                    style={{ width: `${progressPct}%` }}
-                  />
-                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={duration || 1}
+                  step={1}
+                  value={Math.min(currentTime, duration || 1)}
+                  onChange={(e) => seekToTime(Number(e.target.value))}
+                  aria-label="Seek video position"
+                  className="w-full h-1.5 accent-amber-400 cursor-pointer bg-slate-700/60 rounded-full"
+                />
                 <div className="flex justify-between text-[10px] font-mono text-slate-400">
                   <span>{formatTime(currentTime)}</span>
                   <span>{formatTime(duration)}</span>

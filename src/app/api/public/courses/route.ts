@@ -15,6 +15,7 @@ export async function GET(req: NextRequest) {
 
     const where: any = {
       isPublished: true,
+      deletedAt: null,
     };
 
     if (query) {
