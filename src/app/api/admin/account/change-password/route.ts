@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth/rbac';
@@ -194,7 +195,7 @@ export async function POST(req: NextRequest) {
     const newPasswordHash = await bcrypt.hash(newPassword, BCRYPT_HASH_COST);
     const adminProfileId = user.adminProfile.id;
 
-    const updatedTokenVersion = await prisma.$transaction(async (tx) => {
+    const updatedTokenVersion = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       const updated = await tx.adminProfile.updateMany({
         where: {
           id: adminProfileId,
