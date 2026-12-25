@@ -77,29 +77,35 @@ export default function SuperAdminOverviewPage() {
       const [upiRes, adminsRes, activityRes] = await Promise.allSettled([
         fetch('/api/admin/super/upi-payments'),
         fetch('/api/admin/super/admins'),
-        fetch('/api/admin/live-activity'),
+        fetch('/api/admin/super/audit-logs?limit=6'),
       ]);
 
       if (upiRes.status === 'fulfilled' && upiRes.value.ok) {
         const upiJson = await upiRes.value.json();
-        const list = Array.isArray(upiJson?.submissions) ? upiJson.submissions : Array.isArray(upiJson?.data) ? upiJson.data : [];
-        setPendingUpiCount(list.filter((s: any) => s.status === 'PENDING_VERIFICATION').length);
+        const orders = Array.isArray(upiJson?.data) ? upiJson.data : [];
+        const pendingSubmissions = orders.reduce((count: number, order: any) => {
+          const subs = Array.isArray(order?.submissions) ? order.submissions : [];
+          return count + subs.filter((s: any) => s?.status === 'PENDING_VERIFICATION').length;
+        }, 0);
+        setPendingUpiCount(pendingSubmissions);
+      } else {
+        setPendingUpiCount(null);
       }
 
       if (adminsRes.status === 'fulfilled' && adminsRes.value.ok) {
         const adminsJson = await adminsRes.value.json();
         const admins = Array.isArray(adminsJson?.admins) ? adminsJson.admins : Array.isArray(adminsJson?.data) ? adminsJson.data : [];
-        setActiveBatchAdminsCount(admins.filter((a: any) => a.role === 'BATCH_ADMIN' && a.isActive).length);
+        setActiveBatchAdminsCount(admins.filter((a: any) => a?.role === 'BATCH_ADMIN' && a?.isActive !== false).length);
+      } else {
+        setActiveBatchAdminsCount(null);
       }
 
       if (activityRes.status === 'fulfilled' && activityRes.value.ok) {
         const actJson = await activityRes.value.json();
-        const items = Array.isArray(actJson?.liveActivity?.recentEvents)
-          ? actJson.liveActivity.recentEvents
-          : Array.isArray(actJson?.recentEvents)
-            ? actJson.recentEvents
-            : [];
+        const items = Array.isArray(actJson?.logs) ? actJson.logs : [];
         setRecentActivity(items.slice(0, 6));
+      } else {
+        setRecentActivity([]);
       }
     } catch (err) {
       console.error('Failed to load Super Admin overview:', err);
@@ -127,17 +133,23 @@ export default function SuperAdminOverviewPage() {
   }
 
   const totalRevenue =
-    typeof analytics?.grossRevenue === 'number'
-      ? `₹${analytics.grossRevenue.toLocaleString('en-IN')}`
+    typeof analytics?.financials?.grossRevenue === 'number'
+      ? `₹${analytics.financials.grossRevenue.toLocaleString('en-IN')}`
       : 'Unavailable';
   const totalStudents =
-    typeof analytics?.totalStudents === 'number'
-      ? analytics.totalStudents.toLocaleString('en-IN')
-      : typeof analytics?.activeEnrollments === 'number'
-        ? `${analytics.activeEnrollments.toLocaleString('en-IN')} (Enrollments)`
+    typeof analytics?.platform?.totalStudents === 'number'
+      ? analytics.platform.totalStudents.toLocaleString('en-IN')
+      : 'Unavailable';
+  const totalCourses =
+    typeof analytics?.platform?.totalCourses === 'number'
+      ? analytics.platform.totalCourses.toLocaleString('en-IN')
+      : Array.isArray(analytics?.courses)
+        ? analytics.courses.length.toLocaleString('en-IN')
         : 'Unavailable';
-  const totalCourses = typeof analytics?.totalCourses === 'number' ? String(analytics.totalCourses) : 'Unavailable';
-  const totalBatches = typeof analytics?.totalBatches === 'number' ? String(analytics.totalBatches) : 'Unavailable';
+  const totalBatches =
+    typeof analytics?.platform?.totalBatches === 'number'
+      ? analytics.platform.totalBatches.toLocaleString('en-IN')
+      : 'Unavailable';
 
   const stats = [
     { label: 'Total Students', value: totalStudents, icon: GraduationCap },

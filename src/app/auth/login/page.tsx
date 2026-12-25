@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { getActiveSessionUser } from '@/lib/auth/rbac';
 import { getPostAuthDestination } from '@/lib/auth/redirects';
 import { UserRole } from '@/lib/types';
-import Navbar from '@/components/layout/Navbar';
+import GlobalNavbar from '@/components/layout/GlobalNavbar';
 import Footer from '@/components/layout/Footer';
 import StudentAuthCard from '@/components/auth/StudentAuthCard';
 import { AdminSessionSwitchCard } from '@/components/auth/AdminSessionSwitchCard';
@@ -32,7 +32,7 @@ export default async function LoginPage({
 
   return (
     <div className="min-h-screen flex flex-col bg-cream-50">
-      <Navbar user={null} />
+      <GlobalNavbar user={null} />
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         {isAdminSession && user ? (
           <AdminSessionSwitchCard

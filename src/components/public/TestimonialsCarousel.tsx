@@ -16,10 +16,18 @@ export interface TestimonialItem {
 
 interface TestimonialsCarouselProps {
   testimonials: TestimonialItem[];
+  cms?: {
+    subtitle?: string;
+    heading?: string;
+    description?: string;
+    isVisible?: boolean;
+    displayLimit?: number;
+  };
 }
 
-export default function TestimonialsCarousel({ testimonials }: TestimonialsCarouselProps) {
-  const activeTestimonials = testimonials.filter((t) => t.isActive);
+export default function TestimonialsCarousel({ testimonials, cms }: TestimonialsCarouselProps) {
+  const limit = cms?.displayLimit && Number(cms.displayLimit) > 0 ? Math.min(24, Number(cms.displayLimit)) : 24;
+  const activeTestimonials = testimonials.filter((t) => t.isActive).slice(0, limit);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef(0);
@@ -36,15 +44,17 @@ export default function TestimonialsCarousel({ testimonials }: TestimonialsCarou
     return () => clearInterval(timer);
   }, [isPaused, activeTestimonials.length]);
 
+  if (cms?.isVisible === false) return null;
+
   if (activeTestimonials.length === 0) {
     return (
       <section className="py-20 bg-cream-50/60 border-b border-navy-100/60">
         <div className="max-w-4xl mx-auto px-4 text-center space-y-4">
           <span className="text-xs font-bold uppercase tracking-wider text-burgundy-700 bg-burgundy-50 px-3.5 py-1.5 rounded-full">
-            Student Feedback & Reviews
+            {cms?.subtitle || 'Student Feedback & Reviews'}
           </span>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-navy-900">
-            Student Testimonials
+            {cms?.heading || 'Student Testimonials'}
           </h2>
           <div className="p-8 bg-white rounded-3xl border border-navy-100 shadow-xs max-w-2xl mx-auto space-y-2">
             <p className="text-sm font-semibold text-navy-900">

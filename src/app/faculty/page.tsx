@@ -1,35 +1,45 @@
 import React from 'react';
 import { prisma } from '@/lib/prisma';
+import { getPublishedSiteSection } from '@/lib/cms/siteContent';
 import { getSessionUser } from '@/lib/auth/session';
-import Navbar from '@/components/layout/Navbar';
+import GlobalNavbar from '@/components/layout/GlobalNavbar';
 import Footer from '@/components/layout/Footer';
-import FloatingWhatsApp from '@/components/layout/FloatingWhatsApp';
+import GlobalWhatsApp from '@/components/layout/GlobalWhatsApp';
 import { GraduationCap, Award, Briefcase, BookOpen } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
 export default async function FacultyPage() {
   const user = await getSessionUser();
+  const cms = await getPublishedSiteSection('faculty_page', {
+    subtitle: 'Expert Academic Mentors',
+    heading: 'Our Distinguished Faculty',
+    description:
+      'Meet the experienced educators, engineers, and researchers dedicated to your academic and professional growth at M KAI² TECH ACADEMY.',
+    displayLimit: 50,
+  });
+  const limit = Number(cms.displayLimit) > 0 ? Math.min(100, Number(cms.displayLimit)) : 50;
   const facultyMembers = await prisma.faculty.findMany({
     where: { isActive: true },
     orderBy: { order: 'asc' },
+    take: limit,
   });
 
   return (
     <div className="min-h-screen flex flex-col bg-cream-50 selection:bg-gold-500 selection:text-navy-900 text-left">
-      <Navbar user={user} />
+      <GlobalNavbar user={user} />
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 w-full">
         {/* Header Breadcrumb & Title */}
         <div className="text-center max-w-3xl mx-auto mb-14 space-y-4">
           <span className="text-xs font-bold uppercase tracking-wider text-burgundy-700 bg-burgundy-50 px-3.5 py-1.5 rounded-full">
-            Expert Academic Mentors
+            {cms.subtitle}
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-navy-900 tracking-tight">
-            Our Distinguished Faculty
+            {cms.heading}
           </h1>
           <p className="text-base text-gray-600 leading-relaxed">
-            Meet the experienced educators, engineers, and researchers dedicated to your academic and professional growth at M KAI² TECH ACADEMY.
+            {cms.description}
           </p>
         </div>
 
@@ -128,7 +138,7 @@ export default async function FacultyPage() {
         </div>
       </main>
 
-      <FloatingWhatsApp />
+      <GlobalWhatsApp />
       <Footer />
     </div>
   );

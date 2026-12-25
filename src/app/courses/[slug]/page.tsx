@@ -2,9 +2,10 @@ import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
-import Navbar from '@/components/layout/Navbar';
+import { getPublishedSiteSection } from '@/lib/cms/siteContent';
+import GlobalNavbar from '@/components/layout/GlobalNavbar';
 import Footer from '@/components/layout/Footer';
-import FloatingWhatsApp from '@/components/layout/FloatingWhatsApp';
+import GlobalWhatsApp from '@/components/layout/GlobalWhatsApp';
 import GeneralFaqs from '@/components/public/GeneralFaqs';
 import {
   Clock,
@@ -27,6 +28,12 @@ interface CourseDetailPageProps {
 }
 
 export default async function CourseDetailPage({ params }: CourseDetailPageProps) {
+  const cms = await getPublishedSiteSection('course_detail_page', {
+    overviewHeading: 'Course Overview',
+    curriculumHeading: 'Course Curriculum',
+    outcomesHeading: 'What You Will Learn',
+    ctaLabel: 'Enroll Now',
+  });
   const course = await prisma.course.findFirst({
     where: { OR: [{ slug: params.slug }, { id: params.slug }] },
     select: {
@@ -146,7 +153,7 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
 
   return (
     <div className="min-h-screen flex flex-col bg-cream-50 selection:bg-gold-500 selection:text-navy-900 text-left">
-      <Navbar />
+      <GlobalNavbar />
 
       <main className="flex-1 w-full">
         {/* Course Header Banner */}
@@ -229,7 +236,7 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
                     href={`/checkout/course/${course.slug}`}
                     className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-burgundy-800 hover:bg-burgundy-900 text-white font-black text-sm shadow-md transition-all"
                   >
-                    <span>Enroll Now (Self Purchase)</span>
+                    <span>{cms.ctaLabel || 'Enroll Now (Self Purchase)'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </Link>
                   <p className="text-[11px] text-center text-gray-500">
@@ -244,11 +251,16 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
         {/* Content Body Grid */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-8 space-y-12">
+            {cms.overviewHeading ? (
+              <p className="text-xs font-bold uppercase tracking-wider text-burgundy-700">
+                {cms.overviewHeading}
+              </p>
+            ) : null}
             {/* Learning Outcomes */}
             {outcomes.length > 0 && (
               <section className="bg-white p-8 rounded-3xl border border-navy-100 shadow-xs space-y-4">
                 <h2 className="text-xl font-bold text-navy-900">
-                  What You Will Learn
+                  {cms.outcomesHeading || 'What You Will Learn'}
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {outcomes.map((item, idx) => (
@@ -304,7 +316,7 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
                 <div className="flex items-center gap-2">
                   <Layers className="w-5 h-5 text-navy-800" />
                   <h2 className="text-xl font-bold text-navy-900">
-                    Course Curriculum Hierarchy
+                    {cms.curriculumHeading || 'Course Curriculum Hierarchy'}
                   </h2>
                 </div>
                 <span className="text-xs text-gray-500 font-medium">
@@ -414,7 +426,7 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
         <GeneralFaqs faqs={faqs} />
       </main>
 
-      <FloatingWhatsApp />
+      <GlobalWhatsApp />
       <Footer />
     </div>
   );

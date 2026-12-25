@@ -15,8 +15,16 @@ interface OfferItem {
   ctaLink: string;
 }
 
-export default function SpecialOffersCarousel() {
-  const offers: OfferItem[] = [
+interface SectionCmsProps {
+  subtitle?: string;
+  heading?: string;
+  description?: string;
+  isVisible?: boolean;
+  displayLimit?: number;
+}
+
+export default function SpecialOffersCarousel({ cms }: { cms?: SectionCmsProps } = {}) {
+  const defaultOffers: OfferItem[] = [
     {
       id: 'offer-1',
       badge: 'Inaugural Launch Offer',
@@ -48,6 +56,9 @@ export default function SpecialOffersCarousel() {
       ctaLink: '/student/referrals',
     },
   ];
+
+  const limit = cms?.displayLimit && Number(cms.displayLimit) > 0 ? Math.min(12, Number(cms.displayLimit)) : defaultOffers.length;
+  const offers = defaultOffers.slice(0, limit);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -89,6 +100,8 @@ export default function SpecialOffersCarousel() {
       prevSlide(); // Swiped right
     }
   };
+
+  if (cms?.isVisible === false) return null;
 
   const currentOffer = offers[currentIndex];
 

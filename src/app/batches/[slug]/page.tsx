@@ -2,10 +2,11 @@ import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { getPublishedSiteSection } from '@/lib/cms/siteContent';
 import { getSessionUser } from '@/lib/auth/session';
-import Navbar from '@/components/layout/Navbar';
+import GlobalNavbar from '@/components/layout/GlobalNavbar';
 import Footer from '@/components/layout/Footer';
-import FloatingWhatsApp from '@/components/layout/FloatingWhatsApp';
+import GlobalWhatsApp from '@/components/layout/GlobalWhatsApp';
 import {
   Calendar,
   GraduationCap,
@@ -27,6 +28,12 @@ interface BatchDetailProps {
 }
 
 export default async function BatchDetailPage({ params }: BatchDetailProps) {
+  const cms = await getPublishedSiteSection('batch_detail_page', {
+    overviewHeading: 'Batch Overview',
+    subjectsHeading: 'Subjects & Syllabus',
+    facultyHeading: 'Assigned Faculty',
+    ctaLabel: 'Enroll Now',
+  });
   const user = await getSessionUser();
   const batch = await prisma.batch.findFirst({
     where: { OR: [{ slug: params.slug }, { id: params.slug }] },
@@ -136,7 +143,7 @@ export default async function BatchDetailPage({ params }: BatchDetailProps) {
 
   return (
     <div className="min-h-screen flex flex-col bg-cream-50 selection:bg-gold-500 selection:text-navy-900 text-left">
-      <Navbar user={user} />
+      <GlobalNavbar user={user} />
 
       <main className="flex-1">
         {/* Hero Section */}
@@ -247,7 +254,7 @@ export default async function BatchDetailPage({ params }: BatchDetailProps) {
                   href={`/checkout/batch/${batch.slug}`}
                   className="w-full flex items-center justify-center gap-2 py-4 px-6 rounded-xl bg-navy-900 hover:bg-burgundy-800 text-white text-sm font-bold transition-all shadow-lg hover:shadow-xl"
                 >
-                  <span>Enrol Now in Batch</span>
+                  <span>{cms.ctaLabel || 'Enrol Now in Batch'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
 
@@ -269,7 +276,7 @@ export default async function BatchDetailPage({ params }: BatchDetailProps) {
                   <div className="flex items-center gap-2">
                     <GraduationCap className="w-5 h-5 text-burgundy-700" />
                     <h2 className="text-2xl font-bold text-navy-900">
-                      Assigned Mentor Faculty
+                      {cms.facultyHeading || 'Assigned Mentor Faculty'}
                     </h2>
                   </div>
                   <p className="text-xs text-gray-600">
@@ -305,7 +312,7 @@ export default async function BatchDetailPage({ params }: BatchDetailProps) {
                 <div className="flex items-center gap-2">
                   <Layers className="w-5 h-5 text-navy-900" />
                   <h2 className="text-2xl font-bold text-navy-900">
-                    Batch Curriculum & Syllabus
+                    {cms.subjectsHeading || 'Batch Curriculum & Syllabus'}
                   </h2>
                 </div>
                 <p className="text-xs text-gray-600">
@@ -383,7 +390,7 @@ export default async function BatchDetailPage({ params }: BatchDetailProps) {
             {/* Sidebar / Additional Info */}
             <div className="space-y-6">
               <div className="bg-white p-6 rounded-2xl border border-navy-100 shadow-xs space-y-4">
-                <h3 className="text-base font-bold text-navy-900">Why Enrol at M KAI² TECH ACADEMY?</h3>
+                <h3 className="text-base font-bold text-navy-900">{cms.overviewHeading || 'Why Enrol at M KAI² TECH ACADEMY?'}</h3>
                 <ul className="space-y-3 text-xs text-gray-600 leading-relaxed">
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
@@ -419,7 +426,7 @@ export default async function BatchDetailPage({ params }: BatchDetailProps) {
         </div>
       </main>
 
-      <FloatingWhatsApp />
+      <GlobalWhatsApp />
       <Footer />
     </div>
   );

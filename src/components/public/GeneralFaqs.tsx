@@ -17,6 +17,12 @@ interface GeneralFaqsProps {
   title?: string;
   subtitle?: string;
   isUnavailable?: boolean;
+  cms?: {
+    subtitle?: string;
+    heading?: string;
+    description?: string;
+    isVisible?: boolean;
+  };
 }
 
 export default function GeneralFaqs({
@@ -24,8 +30,11 @@ export default function GeneralFaqs({
   title = 'Frequently Asked Questions',
   subtitle = 'Clear answers to common questions about admissions, our recorded LMS, payment methods, and student policies.',
   isUnavailable = false,
+  cms,
 }: GeneralFaqsProps) {
   const [openId, setOpenId] = useState<string | null>(faqs.length > 0 ? faqs[0].id : null);
+
+  if (cms?.isVisible === false) return null;
 
   const toggle = (id: string) => {
     setOpenId(openId === id ? null : id);
@@ -36,13 +45,13 @@ export default function GeneralFaqs({
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-14 space-y-3">
           <span className="text-xs font-bold uppercase tracking-wider text-navy-800 bg-navy-100/70 px-3.5 py-1 rounded-full">
-            Help & Information
+            {cms?.subtitle || 'Help & Information'}
           </span>
           <h2 className="text-3xl md:text-4xl font-black text-navy-900 tracking-tight">
-            {title}
+            {cms?.heading || title}
           </h2>
           <p className="text-sm md:text-base text-gray-600 max-w-xl mx-auto">
-            {subtitle}
+            {cms?.description || subtitle}
           </p>
         </div>
 

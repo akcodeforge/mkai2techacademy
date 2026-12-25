@@ -6,6 +6,14 @@ import { usePathname } from 'next/navigation';
 import { Menu, X, BookOpen, GraduationCap, Sparkles, User, LogIn, ArrowRight } from 'lucide-react';
 import { getPostAuthDestination } from '@/lib/auth/redirects';
 
+interface NavbarCmsProps {
+  academyName?: string;
+  tagline?: string;
+  logoUrl?: string;
+  backgroundColor?: string;
+  announcementText?: string;
+}
+
 interface NavbarProps {
   user?: {
     id: string;
@@ -14,9 +22,10 @@ interface NavbarProps {
     role: string;
     twoFactorVerified?: boolean;
   } | null;
+  cms?: NavbarCmsProps;
 }
 
-export default function Navbar({ user }: NavbarProps) {
+export default function Navbar({ user, cms }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   const dashboardHref = getPostAuthDestination(user) || '/student/dashboard';
@@ -37,7 +46,15 @@ export default function Navbar({ user }: NavbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-navy-100/70 shadow-sm transition-all">
+    <header
+      style={cms?.backgroundColor ? { backgroundColor: cms.backgroundColor } : undefined}
+      className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-navy-100/70 shadow-sm transition-all"
+    >
+      {cms?.announcementText ? (
+        <div className="bg-navy-900 text-gold-300 text-xs font-semibold text-center py-1.5 px-4">
+          {cms.announcementText}
+        </div>
+      ) : null}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Logo & Tagline */}
@@ -47,10 +64,10 @@ export default function Navbar({ user }: NavbarProps) {
             </div>
             <div className="flex flex-col text-left">
               <span className="text-xl font-black text-navy-900 tracking-tight leading-none group-hover:text-burgundy-700 transition-colors">
-                M KAI² TECH ACADEMY
+                {cms?.academyName || 'M KAI² TECH ACADEMY'}
               </span>
               <span className="text-xs text-burgundy-800 font-medium tracking-wide mt-1 italic">
-                “Give Us Chance To Improve Your Life”
+                {cms?.tagline || '“Give Us Chance To Improve Your Life”'}
               </span>
             </div>
           </Link>

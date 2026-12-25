@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Clock, ArrowRight, Check, Award } from 'lucide-react';
+import { getPublishedSiteSection } from '@/lib/cms/siteContent';
 
 export interface CourseCardData {
   id: string;
@@ -22,7 +23,22 @@ interface FeaturedCoursesProps {
   isUnavailable?: boolean;
 }
 
-export default function FeaturedCourses({ courses, isUnavailable = false }: FeaturedCoursesProps) {
+export default async function FeaturedCourses({ courses, isUnavailable = false }: FeaturedCoursesProps) {
+  const cms = await getPublishedSiteSection('home_featured_courses', {
+    subtitle: 'Recommended Curriculum',
+    heading: 'Featured Programs & Courses',
+    description:
+      'Industry-aligned technical skill tracks and structured entrance exam programs designed by senior educators.',
+    ctaLabel: 'View All Courses',
+    ctaHref: '/courses',
+    displayLimit: 6,
+    isVisible: true,
+  });
+
+  if (cms.isVisible === false) return null;
+
+  const limit = Number(cms.displayLimit) > 0 ? Math.min(24, Number(cms.displayLimit)) : 6;
+
   const formatValidity = (type: string) => {
     switch (type) {
       case 'DAYS_30': return '30 Days Access';
@@ -41,20 +57,20 @@ export default function FeaturedCourses({ courses, isUnavailable = false }: Feat
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 text-left">
           <div className="space-y-2">
             <span className="text-xs font-bold uppercase tracking-wider text-burgundy-700 bg-burgundy-50 px-3 py-1 rounded-full">
-              Recommended Curriculum
+              {cms.subtitle}
             </span>
             <h2 className="text-3xl md:text-4xl font-black text-navy-900 tracking-tight">
-              Featured Programs & Courses
+              {cms.heading}
             </h2>
             <p className="text-base text-gray-600 max-w-xl">
-              Industry-aligned technical skill tracks and structured entrance exam programs designed by senior educators.
+              {cms.description}
             </p>
           </div>
           <Link
-            href="/courses"
+            href={cms.ctaHref || '/courses'}
             className="mt-4 md:mt-0 inline-flex items-center gap-1.5 text-sm font-bold text-navy-900 hover:text-burgundy-700 transition-colors"
           >
-            <span>View All Courses</span>
+            <span>{cms.ctaLabel || 'View All Courses'}</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -75,7 +91,7 @@ export default function FeaturedCourses({ courses, isUnavailable = false }: Feat
           </div>
         ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {courses.slice(0, 6).map((course) => {
+          {courses.slice(0, limit).map((course) => {
             let outcomes: string[] = [];
             try {
               outcomes = Array.isArray(course.learningOutcomes)

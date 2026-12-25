@@ -1,8 +1,8 @@
 import React from 'react';
 import { getSessionUser } from '@/lib/auth/session';
-import Navbar from '@/components/layout/Navbar';
+import GlobalNavbar from '@/components/layout/GlobalNavbar';
 import Footer from '@/components/layout/Footer';
-import FloatingWhatsApp from '@/components/layout/FloatingWhatsApp';
+import GlobalWhatsApp from '@/components/layout/GlobalWhatsApp';
 import {
   MapPin,
   Phone,
@@ -31,7 +31,7 @@ export default async function ContactUsPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-cream-50 selection:bg-gold-500 selection:text-navy-900 text-left">
-      <Navbar user={user} />
+      <GlobalNavbar user={user} />
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 w-full">
         {/* Header Title */}
@@ -189,7 +189,7 @@ export default async function ContactUsPage() {
         </div>
       </main>
 
-      <FloatingWhatsApp />
+      <GlobalWhatsApp />
       <Footer />
     </div>
   );

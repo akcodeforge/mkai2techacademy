@@ -1,5 +1,6 @@
 import React from 'react';
 import { Award, Briefcase, Tag, GraduationCap } from 'lucide-react';
+import { getPublishedSiteSection } from '@/lib/cms/siteContent';
 
 export interface FacultyItem {
   id: string;
@@ -19,25 +20,36 @@ interface FacultyCardsProps {
   isUnavailable?: boolean;
 }
 
-export default function FacultyCards({
+export default async function FacultyCards({
   faculty,
   title = 'Meet Our Distinguished Faculty',
   subtitle = 'Learn from veteran educators and industry practitioners with proven classroom and competitive exam success in Lucknow.',
   isUnavailable = false,
 }: FacultyCardsProps) {
-  const activeFaculty = faculty.filter((f) => f.isActive);
+  const cms = await getPublishedSiteSection('home_faculty', {
+    subtitle: 'Subject Matter Experts',
+    heading: title,
+    description: subtitle,
+    displayLimit: 8,
+    isVisible: true,
+  });
+
+  if (cms.isVisible === false) return null;
+
+  const limit = Number(cms.displayLimit) > 0 ? Math.min(24, Number(cms.displayLimit)) : 8;
+  const activeFaculty = faculty.filter((f) => f.isActive).slice(0, limit);
   return (
     <section className="py-20 bg-cream-50/60 border-b border-navy-100/60">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-14 space-y-3">
           <span className="text-xs font-bold uppercase tracking-wider text-navy-800 bg-navy-100/70 px-3.5 py-1 rounded-full">
-            Subject Matter Experts
+            {cms.subtitle}
           </span>
           <h2 className="text-3xl md:text-4xl font-black text-navy-900 tracking-tight">
-            {title}
+            {cms.heading}
           </h2>
           <p className="text-base text-gray-600">
-            {subtitle}
+            {cms.description}
           </p>
         </div>
 

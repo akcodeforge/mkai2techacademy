@@ -59,7 +59,12 @@ export default function SuperAdminCmsPage() {
   const [deleting, setDeleting] = useState(false);
 
   const fetchItems = async (tab: CmsTab = activeTab) => {
-    if (activeTab === 'sections') return;
+    if (tab === 'sections') {
+      setItems([]);
+      setError(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -250,25 +255,27 @@ export default function SuperAdminCmsPage() {
             <h1 className="text-2xl sm:text-3xl font-bold text-[#0F1E36]">CMS Management</h1>
             <p className="text-sm text-[#0F1E36]/65 mt-1">Manage FAQs, Testimonials, Faculty profiles, and Popups.</p>
           </div>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => fetchItems(activeTab)}
-              disabled={loading}
-              className="inline-flex items-center gap-2 rounded-lg border border-[#0F1E36]/20 bg-white px-4 py-2 text-sm font-medium"
-            >
-              <RefreshCw className={`w-4 h-4 text-[#8A273D] ${loading ? 'animate-spin' : ''}`} />
-              Refresh
-            </button>
-            <button
-              type="button"
-              onClick={openCreate}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#0F1E36] text-[#FAF7F0] px-4 py-2 text-sm font-medium hover:bg-[#0F1E36]/90"
-            >
-              <Plus className="w-4 h-4 text-[#D4AF37]" />
-              Create
-            </button>
-          </div>
+          {activeTab !== 'sections' ? (
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => fetchItems(activeTab)}
+                disabled={loading}
+                className="inline-flex items-center gap-2 rounded-lg border border-[#0F1E36]/20 bg-white px-4 py-2 text-sm font-medium"
+              >
+                <RefreshCw className={`w-4 h-4 text-[#8A273D] ${loading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+              <button
+                type="button"
+                onClick={openCreate}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#0F1E36] text-[#FAF7F0] px-4 py-2 text-sm font-medium hover:bg-[#0F1E36]/90"
+              >
+                <Plus className="w-4 h-4 text-[#D4AF37]" />
+                Create
+              </button>
+            </div>
+          ) : null}
         </header>
 
         {/* Tabs */}
@@ -289,7 +296,9 @@ export default function SuperAdminCmsPage() {
           ))}
         </div>
 
-        {error ? (
+        {activeTab === 'sections' ? (
+          <CmsWebsiteSectionsTab />
+        ) : error ? (
           <div className="rounded-xl border border-[#8A273D]/30 bg-white p-5 text-sm text-[#8A273D]">{error}</div>
         ) : loading ? (
           <div className="rounded-xl border border-[#D4AF37]/30 bg-white p-8 text-center text-sm text-[#0F1E36]/60">

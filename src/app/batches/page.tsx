@@ -1,10 +1,11 @@
 import React from 'react';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
+import { getPublishedSiteSection } from '@/lib/cms/siteContent';
 import { getSessionUser } from '@/lib/auth/session';
-import Navbar from '@/components/layout/Navbar';
+import GlobalNavbar from '@/components/layout/GlobalNavbar';
 import Footer from '@/components/layout/Footer';
-import FloatingWhatsApp from '@/components/layout/FloatingWhatsApp';
+import GlobalWhatsApp from '@/components/layout/GlobalWhatsApp';
 import { Search, Filter, X, Calendar, ArrowRight, CheckCircle2, GraduationCap } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -26,7 +27,14 @@ export default async function BatchesPage({ searchParams }: BatchesPageProps) {
   const selectedExam = searchParams.exam || '';
   const selectedPrice = searchParams.price || '';
   const currentPage = parseInt(searchParams.page || '1', 10);
-  const pageSize = 6;
+  const cms = await getPublishedSiteSection('batches_page', {
+    subtitle: 'Cohort & Live Programs',
+    heading: 'Explore All Batches',
+    description: 'Join structured live and recorded cohorts led by experienced faculty.',
+    pageSize: 6,
+    showFilters: true,
+  });
+  const pageSize = Number(cms.pageSize) > 0 ? Math.min(24, Number(cms.pageSize)) : 6;
 
   // 1. Fetch Categories for filter dropdown
   const categories = await prisma.category.findMany({
@@ -138,19 +146,19 @@ export default async function BatchesPage({ searchParams }: BatchesPageProps) {
 
   return (
     <div className="min-h-screen flex flex-col bg-cream-50 selection:bg-gold-500 selection:text-navy-900 text-left">
-      <Navbar user={user} />
+      <GlobalNavbar user={user} />
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full">
         {/* Header Breadcrumb & Title */}
         <div className="mb-8 space-y-2">
           <span className="text-xs font-bold uppercase tracking-wider text-burgundy-700 bg-burgundy-50 px-3 py-1 rounded-full">
-            Structured Cohort Programs
+            {cms.subtitle}
           </span>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-navy-900 tracking-tight">
-            Academic & Entrance Batches
+            {cms.heading}
           </h1>
           <p className="text-sm text-gray-600 max-w-2xl">
-            Explore dedicated batches featuring structured syllabus milestones, assigned mentor faculty, and recorded study materials.
+            {cms.description}
           </p>
         </div>
 
@@ -373,7 +381,7 @@ export default async function BatchesPage({ searchParams }: BatchesPageProps) {
         )}
       </main>
 
-      <FloatingWhatsApp />
+      <GlobalWhatsApp />
       <Footer />
     </div>
   );

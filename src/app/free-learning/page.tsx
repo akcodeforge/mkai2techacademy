@@ -1,10 +1,11 @@
 import React from 'react';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
+import { getPublishedSiteSection } from '@/lib/cms/siteContent';
 import { getSessionUser } from '@/lib/auth/session';
-import Navbar from '@/components/layout/Navbar';
+import GlobalNavbar from '@/components/layout/GlobalNavbar';
 import Footer from '@/components/layout/Footer';
-import FloatingWhatsApp from '@/components/layout/FloatingWhatsApp';
+import GlobalWhatsApp from '@/components/layout/GlobalWhatsApp';
 import {
   Sparkles,
   PlayCircle,
@@ -22,6 +23,13 @@ export const dynamic = 'force-dynamic';
 
 export default async function FreeLearningPage() {
   const user = await getSessionUser();
+  const cms = await getPublishedSiteSection('free_learning_page', {
+    subtitle: 'Open Access Lessons',
+    heading: 'Free Learning Library',
+    description: 'Preview recorded demo lessons and free study resources curated by our faculty.',
+    displayLimit: 50,
+  });
+  const limit = Number(cms.displayLimit) > 0 ? Math.min(100, Number(cms.displayLimit)) : 50;
 
   // Query free lectures and demo lessons
   const freeLectures = await prisma.lecture.findMany({
@@ -49,6 +57,7 @@ export default async function FreeLearningPage() {
       },
       materials: true,
     },
+    take: limit,
     orderBy: { order: 'asc' },
   });
 
@@ -60,20 +69,20 @@ export default async function FreeLearningPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-cream-50 selection:bg-gold-500 selection:text-navy-900 text-left">
-      <Navbar user={user} />
+      <GlobalNavbar user={user} />
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full">
         {/* Header Breadcrumb & Title */}
         <div className="text-center max-w-3xl mx-auto mb-12 space-y-4">
           <span className="text-xs font-bold uppercase tracking-wider text-burgundy-700 bg-burgundy-50 px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-gold-500" />
-            <span>Open Access Curriculum</span>
+            <span>{cms.subtitle}</span>
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-navy-900 tracking-tight">
-            Free Learning & Demo Lectures
+            {cms.heading}
           </h1>
           <p className="text-base text-gray-600 leading-relaxed">
-            Experience our pedagogy, video clarity, and structured notes firsthand before enrolling. Free learning requires student login to ensure account verification and secure, view-only streaming.
+            {cms.description}
           </p>
         </div>
 
@@ -236,7 +245,7 @@ export default async function FreeLearningPage() {
         </div>
       </main>
 
-      <FloatingWhatsApp />
+      <GlobalWhatsApp />
       <Footer />
     </div>
   );

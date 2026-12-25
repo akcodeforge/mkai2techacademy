@@ -1,9 +1,10 @@
 import React from 'react';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
-import Navbar from '@/components/layout/Navbar';
+import { getPublishedSiteSection } from '@/lib/cms/siteContent';
+import GlobalNavbar from '@/components/layout/GlobalNavbar';
 import Footer from '@/components/layout/Footer';
-import FloatingWhatsApp from '@/components/layout/FloatingWhatsApp';
+import GlobalWhatsApp from '@/components/layout/GlobalWhatsApp';
 import { Search, Filter, X, Clock, ArrowRight, Check } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +25,15 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
   const selectedPrice = searchParams.price || '';
   const selectedValidity = searchParams.validity || '';
   const currentPage = parseInt(searchParams.page || '1', 10);
-  const pageSize = 6;
+  const cms = await getPublishedSiteSection('courses_page', {
+    subtitle: 'Academy Course Directory',
+    heading: 'Explore All Courses',
+    description:
+      'Browse through individual technical and academic recorded courses. Learn from scratch or specialize in high-demand tracks.',
+    pageSize: 6,
+    showFilters: true,
+  });
+  const pageSize = Number(cms.pageSize) > 0 ? Math.min(24, Number(cms.pageSize)) : 6;
 
   // 1. Fetch Categories for filter dropdown
   const categories = await prisma.category.findMany({
@@ -91,23 +100,24 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
 
   return (
     <div className="min-h-screen flex flex-col bg-cream-50 selection:bg-gold-500 selection:text-navy-900 text-left">
-      <Navbar />
+      <GlobalNavbar />
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full">
         {/* Header Breadcrumb & Title */}
         <div className="mb-8 space-y-2">
           <span className="text-xs font-bold uppercase tracking-wider text-burgundy-700 bg-burgundy-50 px-3 py-1 rounded-full">
-            Academy Course Directory
+            {cms.subtitle}
           </span>
           <h1 className="text-3xl sm:text-4xl font-black text-navy-900 tracking-tight">
-            Explore All Courses
+            {cms.heading}
           </h1>
           <p className="text-sm text-gray-600 max-w-2xl">
-            Browse through individual technical and academic recorded courses. Learn from scratch or specialize in high-demand tracks.
+            {cms.description}
           </p>
         </div>
 
         {/* Filter Bar & Search (PRD §5: search, category, price range, type filters, Clear Filters; no Sort By) */}
+        {cms.showFilters !== false ? (
         <div className="bg-white p-6 rounded-2xl border border-navy-100 shadow-xs mb-10 space-y-4">
           <form method="GET" action="/courses" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-center">
             {/* Search Input */}
@@ -193,6 +203,7 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
             </div>
           </form>
         </div>
+        ) : null}
 
         {/* Course Cards Grid */}
         {courses.length === 0 ? (
@@ -325,7 +336,7 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
         )}
       </main>
 
-      <FloatingWhatsApp />
+      <GlobalWhatsApp />
       <Footer />
     </div>
   );

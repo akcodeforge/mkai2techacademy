@@ -9,6 +9,7 @@ import {
   GraduationCap,
   ArrowRight
 } from 'lucide-react';
+import { getPublishedSiteSection } from '@/lib/cms/siteContent';
 
 interface CategoryItem {
   id: string;
@@ -21,7 +22,20 @@ interface CourseCategoriesProps {
   categories?: CategoryItem[];
 }
 
-export default function CourseCategories({ categories }: CourseCategoriesProps) {
+export default async function CourseCategories({ categories }: CourseCategoriesProps) {
+  const cms = await getPublishedSiteSection('home_course_categories', {
+    subtitle: 'Specialized Learning Streams',
+    heading: 'Browse by Course Category',
+    description:
+      'Choose from our primary academic and professional tracks designed to build conceptual depth and practical mastery.',
+    displayLimit: 6,
+    isVisible: true,
+  });
+
+  if (cms.isVisible === false) return null;
+
+  const limit = Number(cms.displayLimit) > 0 ? Math.min(12, Number(cms.displayLimit)) : 6;
+
   // The 6 Approved Categories per PRD §5
   const defaultCategories = [
     {
@@ -73,19 +87,19 @@ export default function CourseCategories({ categories }: CourseCategoriesProps) 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-14 space-y-3">
           <span className="text-xs font-bold uppercase tracking-wider text-navy-800 bg-navy-100/70 px-3 py-1 rounded-full">
-            Specialized Learning Streams
+            {cms.subtitle}
           </span>
           <h2 className="text-3xl md:text-4xl font-black text-navy-900 tracking-tight">
-            Browse by Course Category
+            {cms.heading}
           </h2>
           <p className="text-base text-gray-600">
-            Choose from our primary academic and professional tracks designed to build conceptual depth and practical mastery.
+            {cms.description}
           </p>
         </div>
 
         {/* 6 Category Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {defaultCategories.map((cat) => {
+          {defaultCategories.slice(0, limit).map((cat) => {
             const Icon = cat.icon;
             return (
               <Link

@@ -1,9 +1,9 @@
 import React from 'react';
 import { getSessionUser } from '@/lib/auth/session';
 import { getPublishedSiteSection } from '@/lib/cms/siteContent';
-import Navbar from '@/components/layout/Navbar';
+import GlobalNavbar from '@/components/layout/GlobalNavbar';
 import Footer from '@/components/layout/Footer';
-import FloatingWhatsApp from '@/components/layout/FloatingWhatsApp';
+import GlobalWhatsApp from '@/components/layout/GlobalWhatsApp';
 import { ShieldAlert, BookOpen, Scale, Lock } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -13,7 +13,7 @@ export default async function TermsOfServicePage() {
   const cms = await getPublishedSiteSection('policy_terms', { heading: 'Terms of Service', body: '' });
   return (
     <div className="min-h-screen flex flex-col bg-cream-50 selection:bg-gold-500 selection:text-navy-900 text-left">
-      <Navbar user={user} />
+      <GlobalNavbar user={user} />
 
       <main className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 w-full">
         <div className="mb-8 space-y-2">
@@ -92,7 +92,7 @@ export default async function TermsOfServicePage() {
         </div>
       </main>
 
-      <FloatingWhatsApp />
+      <GlobalWhatsApp />
       <Footer />
     </div>
   );

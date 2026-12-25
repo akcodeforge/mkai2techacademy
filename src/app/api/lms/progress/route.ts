@@ -10,11 +10,12 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { lectureId, lastPositionSec } = body;
+    const { lectureId, lastPositionSec, isCompleted: manualCompleted } = body;
+    const isManualToggle = typeof manualCompleted === 'boolean';
 
-    if (!lectureId || typeof lastPositionSec !== 'number' || lastPositionSec < 0) {
+    if (!lectureId || (!isManualToggle && (typeof lastPositionSec !== 'number' || lastPositionSec < 0))) {
       return NextResponse.json(
-        { error: 'Valid lectureId and non-negative lastPositionSec are required.' },
+        { error: 'Valid lectureId and non-negative lastPositionSec (or boolean isCompleted) are required.' },
         { status: 400 }
       );
     }
@@ -72,8 +73,6 @@ export async function POST(req: NextRequest) {
     }
 
     const duration = lecture.durationSec || 1;
-    // PRD §9 strictly requires 100% playback to automatically mark a lecture as completed
-    const isNowEligibleForCompletion = lastPositionSec >= duration;
 
     // Fetch existing progress
     const existing = await prisma.lectureProgress.findUnique({
@@ -85,9 +84,17 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    const resolvedPosition =
+      typeof lastPositionSec === 'number' && lastPositionSec >= 0
+        ? Math.floor(lastPositionSec)
+        : existing?.lastPositionSec || 0;
+    // PRD §9: 100% playback marks a lecture complete automatically; manual toggle sets explicit status
+    const isNowEligibleForCompletion = resolvedPosition >= duration;
     const isAlreadyCompleted = existing?.isCompleted || false;
-    const isCompleted = isAlreadyCompleted || isNowEligibleForCompletion;
-    const maxPosition = Math.max(existing?.maxPositionSec || 0, Math.floor(lastPositionSec));
+    const isCompleted = isManualToggle
+      ? manualCompleted
+      : isAlreadyCompleted || isNowEligibleForCompletion;
+    const maxPosition = Math.max(existing?.maxPositionSec || 0, resolvedPosition);
 
     const updated = await prisma.lectureProgress.upsert({
       where: {
@@ -99,16 +106,24 @@ export async function POST(req: NextRequest) {
       create: {
         userId: auth.user.id,
         lectureId,
-        lastPositionSec: Math.floor(lastPositionSec),
+        lastPositionSec: resolvedPosition,
         maxPositionSec: maxPosition,
         isCompleted,
         completedAt: isCompleted ? new Date() : null,
       },
       update: {
-        lastPositionSec: Math.floor(lastPositionSec),
+        lastPositionSec: resolvedPosition,
         maxPositionSec: maxPosition,
         isCompleted,
-        completedAt: isCompleted && !isAlreadyCompleted ? new Date() : undefined,
+        completedAt: isManualToggle
+          ? manualCompleted
+            ? isAlreadyCompleted
+              ? existing?.completedAt ?? new Date()
+              : new Date()
+            : null
+          : isCompleted && !isAlreadyCompleted
+          ? new Date()
+          : undefined,
       },
     });
 

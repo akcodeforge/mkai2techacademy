@@ -2,9 +2,9 @@ import React from 'react';
 import Link from 'next/link';
 import { getSessionUser } from '@/lib/auth/session';
 import { getPublishedSiteSection } from '@/lib/cms/siteContent';
-import Navbar from '@/components/layout/Navbar';
+import GlobalNavbar from '@/components/layout/GlobalNavbar';
 import Footer from '@/components/layout/Footer';
-import FloatingWhatsApp from '@/components/layout/FloatingWhatsApp';
+import GlobalWhatsApp from '@/components/layout/GlobalWhatsApp';
 import {
   Compass,
   Target,
@@ -27,7 +27,7 @@ export default async function AboutUsPage() {
   });
   return (
     <div className="min-h-screen flex flex-col bg-cream-50 selection:bg-gold-500 selection:text-navy-900 text-left">
-      <Navbar user={user} />
+      <GlobalNavbar user={user} />
 
       <main className="flex-1">
         {/* Hero Banner */}
@@ -190,7 +190,7 @@ export default async function AboutUsPage() {
         </section>
       </main>
 
-      <FloatingWhatsApp />
+      <GlobalWhatsApp />
       <Footer />
     </div>
   );

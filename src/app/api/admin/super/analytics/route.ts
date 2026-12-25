@@ -71,12 +71,14 @@ export async function GET(req: NextRequest) {
     const totalStudents = await prisma.user.count({
       where: { role: UserRole.STUDENT },
     });
-    const activeEntitlements = await prisma.entitlement.count({
+    const totalEntitlements = await prisma.entitlement.count({
       where: { isActive: true },
     });
+    const activeEntitlements = totalEntitlements;
 
-    // 4. Course Performance Breakdown
+    // 4. Course Performance Breakdown (non-deleted only)
     const courses = await prisma.course.findMany({
+      where: { deletedAt: null },
       select: {
         id: true,
         title: true,
@@ -92,6 +94,10 @@ export async function GET(req: NextRequest) {
           select: { id: true },
         },
       },
+    });
+    const totalCourses = courses.length;
+    const totalBatches = await prisma.batch.count({
+      where: { deletedAt: null },
     });
 
     const coursePerformance = courses.map((c: any) => {
@@ -157,6 +163,8 @@ export async function GET(req: NextRequest) {
       },
       platform: {
         totalStudents,
+        totalCourses,
+        totalBatches,
         activeEntitlements,
         totalCouponsUsed,
         referralConversions,

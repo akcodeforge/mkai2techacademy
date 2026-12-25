@@ -25,6 +25,70 @@ export default function LmsCoursePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedSubjects, setExpandedSubjects] = useState<Record<string, boolean>>({});
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+
+  const formatDuration = (durationSec?: number | null) => {
+    const secs = Number(durationSec) || 0;
+    if (secs <= 0) return 'Duration not set';
+    const totalMins = Math.floor(secs / 60);
+    if (totalMins < 60) {
+      const m = Math.max(1, totalMins);
+      return `${m} ${m === 1 ? 'min' : 'mins'}`;
+    }
+    const hrs = Math.floor(totalMins / 60);
+    const remMins = totalMins % 60;
+    const hrLabel = `${hrs} ${hrs === 1 ? 'hr' : 'hrs'}`;
+    return remMins > 0 ? `${hrLabel} ${remMins} ${remMins === 1 ? 'min' : 'mins'}` : hrLabel;
+  };
+
+  const handleToggleComplete = async (lectureId: string, nextCompleted: boolean) => {
+    if (togglingId) return;
+    setTogglingId(lectureId);
+    try {
+      const res = await fetch('/api/lms/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lectureId, isCompleted: nextCompleted }),
+      });
+      if (!res.ok) return;
+      const json = await res.json();
+      setData((prev: any) => {
+        if (!prev?.course) return prev;
+        let total = 0;
+        let completedCount = 0;
+        const nextSubjects = (prev.course.subjects || []).map((sub: any) => ({
+          ...sub,
+          chapters: (sub.chapters || []).map((ch: any) => ({
+            ...ch,
+            topics: (ch.topics || []).map((tp: any) => ({
+              ...tp,
+              lectures: (tp.lectures || []).map((lec: any) => {
+                total += 1;
+                const isTarget = lec.id === lectureId;
+                const updatedRec = isTarget ? json.progress : lec.progressRecords?.[0];
+                const isDone = Boolean(updatedRec?.isCompleted);
+                if (isDone) completedCount += 1;
+                return isTarget ? { ...lec, progressRecords: updatedRec ? [updatedRec] : [] } : lec;
+              }),
+            })),
+          })),
+        }));
+        const pct = total > 0 ? Math.round((completedCount / total) * 100) : 0;
+        return {
+          ...prev,
+          course: { ...prev.course, subjects: nextSubjects },
+          progress: {
+            ...prev.progress,
+            totalLectures: total,
+            completedLectures: completedCount,
+            progressPercentage: pct,
+          },
+        };
+      });
+    } finally {
+      setTogglingId(null);
+    }
+  };
 
   useEffect(() => {
     async function fetchCourse() {
@@ -220,7 +284,7 @@ export default function LmsCoursePage() {
                                             </span>
                                             <span className="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
                                               <Clock className="w-3 h-3" />
-                                              {Math.floor(lecture.durationSec / 60)} mins
+                                              {formatDuration(lecture.durationSec)}
                                               {lecture.materials?.length > 0 && (
                                                 <span className="text-amber-400 flex items-center gap-1">
                                                   • <FileText className="w-3 h-3" />
@@ -236,19 +300,31 @@ export default function LmsCoursePage() {
                                           </div>
                                         </div>
 
-                                        <Link
-                                          href={`/lms/lecture/${lecture.id}`}
-                                          className="shrink-0 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-sm"
-                                        >
-                                          <PlayCircle className="w-4 h-4 fill-slate-950 text-amber-500" />
-                                          <span>
-                                            {completed
-                                              ? 'Replay'
-                                              : progressRec
-                                              ? 'Resume'
-                                              : 'Start Lesson'}
-                                          </span>
-                                        </Link>
+                                        <div className="flex items-center gap-3 shrink-0">
+                                          <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-300 cursor-pointer select-none">
+                                            <input
+                                              type="checkbox"
+                                              checked={Boolean(completed)}
+                                              disabled={togglingId === lecture.id}
+                                              onChange={(e) => handleToggleComplete(lecture.id, e.target.checked)}
+                                              className="w-4 h-4 rounded accent-emerald-500 cursor-pointer"
+                                            />
+                                            <span>{completed ? 'Completed' : 'Mark as Complete'}</span>
+                                          </label>
+                                          <Link
+                                            href={`/lms/lecture/${lecture.id}`}
+                                            className="shrink-0 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                                          >
+                                            <PlayCircle className="w-4 h-4 fill-slate-950 text-amber-500" />
+                                            <span>
+                                              {completed
+                                                ? 'Replay'
+                                                : progressRec
+                                                ? 'Resume'
+                                                : 'Start Lesson'}
+                                            </span>
+                                          </Link>
+                                        </div>
                                       </div>
                                     );
                                   })}
